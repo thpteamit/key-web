@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Test Edit Key{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Debug Edit Key</h4>
+                </div>
+                <div class="card-body">
+                    <p><strong>Key ID:</strong> {{ key_id }}</p>
+                    <p><strong>Customer Name:</strong> {{ key.customer_name }}</p>
+                    <p><strong>Software Type:</strong> {{ key.software_type }}</p>
+                    <p><strong>Pro Status:</strong> {{ key.is_pro }}</p>
+                    <p><strong>Pro Duration:</strong> {{ key.pro_duration }}</p>
+                    <p><strong>Pro Expires At:</strong> {{ key.pro_expires_at }}</p>
+                    
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label for="customer_name" class="form-label">Customer Name</label>
+                            <input type="text" class="form-control" id="customer_name" name="customer_name" 
+                                   value="{{ key.customer_name or '' }}" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

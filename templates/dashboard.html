@@ -1,0 +1,2600 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - THP KEY Management{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+            <h2 class="fw-bold text-white mb-2 mb-md-0">
+                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                <br class="d-block d-md-none">
+                {% if session.role != 'admin' %}
+                    <small class="text-white-50 d-block d-md-inline">(Thống kê của bạn)</small>
+                {% else %}
+                    <small class="text-white-50 d-block d-md-inline">(Thống kê toàn hệ thống)</small>
+                {% endif %}
+            </h2>
+            <div class="text-white">
+                <i class="fas fa-clock me-2"></i>
+                <span id="current-time" class="small"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Thống kê cards - Mobile optimized -->
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-3">
+                <i class="fas fa-key fa-2x fa-md-3x text-primary mb-2"></i>
+                <h4 class="h5 h-md-3 fw-bold mb-1">{{ stats.total_keys }}</h4>
+                <p class="text-muted mb-0 small">
+                    <span class="d-none d-md-inline">Tổng số key</span>
+                    <span class="d-inline d-md-none">Tổng key</span>
+                    {% if session.role != 'admin' %}
+                        <br class="d-block d-md-none">
+                        <span class="d-none d-lg-inline">của bạn</span>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-3">
+                <i class="fas fa-check-circle fa-2x fa-md-3x text-success mb-2"></i>
+                <h4 class="h5 h-md-3 fw-bold text-success mb-1">{{ stats.active_keys }}</h4>
+                <p class="text-muted mb-0 small">
+                    <span class="d-none d-sm-inline">Key đang hoạt động</span>
+                    <span class="d-inline d-sm-none">Hoạt động</span>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-3">
+                <i class="fas fa-times-circle fa-2x fa-md-3x text-danger mb-2"></i>
+                <h4 class="h5 h-md-3 fw-bold text-danger mb-1">{{ stats.expired_keys }}</h4>
+                <p class="text-muted mb-0 small">
+                    <span class="d-none d-sm-inline">Key đã hết hạn</span>
+                    <span class="d-inline d-sm-none">Hết hạn</span>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-3">
+                <i class="fas fa-coins fa-2x fa-md-3x text-warning mb-2"></i>
+                <h4 class="h5 h-md-3 fw-bold text-warning mb-1">{{ stats.user_points }}</h4>
+                <p class="text-muted mb-0 small">
+                    <span class="d-none d-sm-inline">Points của bạn</span>
+                    <span class="d-inline d-sm-none">Points</span>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Thao tác nhanh -->
+    <div class="col-12 col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bolt me-2"></i>Thao tác nhanh
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('generate_key') }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>
+                        <span class="d-none d-sm-inline">Tạo Key mới</span>
+                        <span class="d-inline d-sm-none">Tạo Key</span>
+                    </a>
+                    <a href="{{ url_for('view_keys') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-list me-2"></i>
+                        <span class="d-none d-sm-inline">Xem danh sách Key</span>
+                        <span class="d-inline d-sm-none">Xem Key</span>
+                    </a>
+                    {% if session.role == 'admin' %}
+                    <a href="{{ url_for('users') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-users me-2"></i>
+                        <span class="d-none d-sm-inline">Quản lý người dùng</span>
+                        <span class="d-inline d-sm-none">Quản lý User</span>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Thông tin user -->
+    <div class="col-12 col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-user me-2"></i>Thông tin tài khoản
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6 col-sm-3 col-lg-6 mb-3">
+                        <p class="mb-1 small"><strong>Tên đăng nhập:</strong></p>
+                        <p class="text-muted mb-0 fw-bold">{{ session.username }}</p>
+                    </div>
+                    <div class="col-6 col-sm-3 col-lg-6 mb-3">
+                        <p class="mb-1 small"><strong>Vai trò:</strong></p>
+                        <span class="badge bg-{{ 'danger' if session.role == 'admin' else 'primary' }}">
+                            {{ 'Admin' if session.role == 'admin' else 'User' }}
+                        </span>
+                    </div>
+                    <div class="col-6 col-sm-3 col-lg-6 mb-3">
+                        <p class="mb-1 small"><strong>Points:</strong></p>
+                        <p class="text-warning fw-bold mb-0">
+                            <i class="fas fa-coins me-1"></i>{{ session.points }}
+                        </p>
+                    </div>
+                    <div class="col-6 col-sm-3 col-lg-6 mb-3">
+                        <p class="mb-1 small"><strong>Trạng thái:</strong></p>
+                        <span class="badge bg-success">
+                            <i class="fas fa-circle me-1"></i>
+                            <span class="d-none d-sm-inline">Đang hoạt động</span>
+                            <span class="d-inline d-sm-none">Online</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Thống kê key theo tháng - Mobile optimized -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>Thống kê Key theo tháng
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info mb-3">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Thống kê:</strong> Hiển thị số lượng key được tạo trong 6 tháng gần nhất.
+                    <div id="dataLoadingIndicator" class="mt-2" style="display: none;">
+                        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                        <small>Đang tải dữ liệu thống kê thật...</small>
+                    </div>
+                </div>
+                
+                <!-- Bộ chọn tháng chi tiết -->
+                <div class="row mb-4">
+                    <div class="col-12 col-md-6">
+                        <label for="monthSelector" class="form-label">
+                            <i class="fas fa-calendar-alt me-2"></i>Chọn tháng để xem chi tiết:
+                        </label>
+                        <select class="form-select" id="monthSelector" onchange="showMonthDetails()">
+                            <option value="current" id="currentOption">Tháng hiện tại</option>
+                            <option value="last" id="lastOption">Tháng trước</option>
+                            <option value="month2" id="month2Option">2 tháng trước</option>
+                            <option value="month3" id="month3Option">3 tháng trước</option>
+                            <option value="month4" id="month4Option">4 tháng trước</option>
+                            <option value="month5" id="month5Option">5 tháng trước</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6 mt-3 mt-md-0">
+                        <div id="monthDetailsCard" class="card bg-primary text-white">
+                            <div class="card-body py-2">
+                                <div class="row text-center">
+                                    <div class="col-4">
+                                        <h5 class="mb-0" id="selectedMonthTotal">{{ stats.current_month_keys or 0 }}</h5>
+                                        <small>Tổng key</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <h5 class="mb-0" id="selectedMonthPro">{{ stats.current_month_pro or 0 }}</h5>
+                                        <small>Key Pro</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <h5 class="mb-0" id="selectedMonthNormal">{{ (stats.current_month_keys or 0) - (stats.current_month_pro or 0) }}</h5>
+                                        <small>Key thường</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-12 col-lg-8">
+                        <h6 class="text-primary mb-3">
+                            <i class="fas fa-calendar me-2"></i>Key được tạo theo tháng
+                        </h6>
+                        
+                        <!-- Layout card cho từng tháng -->
+                        <div class="row g-3">
+                            <!-- Tháng hiện tại -->
+                            <div class="col-12 col-md-6">
+                                <div class="card border-primary month-card" 
+                                     data-month="current" 
+                                     data-month-name=""
+                                     style="cursor: pointer;"
+                                     onclick="showMonthKeys('current', '')" id="currentMonthCard">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="badge bg-primary fs-6 px-3 py-2" id="currentMonthBadge"></span>
+                                            <small class="text-muted">Tháng hiện tại</small>
+                                        </div>
+                                        <div class="row text-center">
+                                            <div class="col-4">
+                                                <h4 id="currentTotal" class="text-primary mb-0">{{ stats.current_month_keys or 0 }}</h4>
+                                                <small class="text-muted">Tổng</small>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 id="currentPro" class="text-warning mb-0">{{ stats.current_month_pro or 0 }}</h4>
+                                                <small class="text-muted">Pro</small>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 id="currentNormal" class="text-info mb-0">{{ (stats.current_month_keys or 0) - (stats.current_month_pro or 0) }}</h4>
+                                                <small class="text-muted">Thường</small>
+                                            </div>
+                                        </div>
+                                        <div class="text-center mt-2">
+                                            {% set current_percentage = ((stats.current_month_keys or 0) / 50 * 100) if (stats.current_month_keys or 0) < 50 else 100 %}
+                                            {% if current_percentage >= 80 %}
+                                                <span id="currentBadge" class="badge bg-success">🔥 Xuất sắc</span>
+                                            {% elif current_percentage >= 60 %}
+                                                <span id="currentBadge" class="badge bg-warning">⭐ Tốt</span>
+                                            {% elif current_percentage >= 40 %}
+                                                <span id="currentBadge" class="badge bg-info">📈 Trung bình</span>
+                                            {% elif current_percentage > 0 %}
+                                                <span id="currentBadge" class="badge bg-secondary">📊 Bắt đầu</span>
+                                            {% else %}
+                                                <span id="currentBadge" class="badge bg-light text-dark">🔘 Chưa có</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Tháng trước -->
+                            <div class="col-12 col-md-6">
+                                <div class="card border-secondary month-card" 
+                                     data-month="last" 
+                                     data-month-name=""
+                                     style="cursor: pointer;"
+                                     onclick="showMonthKeys('last', '')" id="lastMonthCard">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="badge bg-secondary fs-6 px-3 py-2" id="lastMonthBadge"></span>
+                                            <small class="text-muted">Tháng trước</small>
+                                        </div>
+                                        <div class="row text-center">
+                                            <div class="col-4">
+                                                <h4 id="lastTotal" class="text-secondary mb-0">{{ stats.last_month_keys or 0 }}</h4>
+                                                <small class="text-muted">Tổng</small>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 id="lastPro" class="text-warning mb-0">{{ stats.last_month_pro or 0 }}</h4>
+                                                <small class="text-muted">Pro</small>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 id="lastNormal" class="text-info mb-0">{{ (stats.last_month_keys or 0) - (stats.last_month_pro or 0) }}</h4>
+                                                <small class="text-muted">Thường</small>
+                                            </div>
+                                        </div>
+                                        <div class="text-center mt-2">
+                                            {% set last_percentage = ((stats.last_month_keys or 0) / 50 * 100) if (stats.last_month_keys or 0) < 50 else 100 %}
+                                            {% if last_percentage >= 80 %}
+                                                <span id="lastBadge" class="badge bg-success">🔥 Xuất sắc</span>
+                                            {% elif last_percentage >= 60 %}
+                                                <span id="lastBadge" class="badge bg-warning">⭐ Tốt</span>
+                                            {% elif last_percentage >= 40 %}
+                                                <span id="lastBadge" class="badge bg-info">📈 Trung bình</span>
+                                            {% elif last_percentage > 0 %}
+                                                <span id="lastBadge" class="badge bg-secondary">📊 Bắt đầu</span>
+                                            {% else %}
+                                                <span id="lastBadge" class="badge bg-light text-dark">🔘 Chưa có</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 2 tháng trước -->
+                            <div class="col-12 col-md-6">
+                                <div class="card border-info month-card" 
+                                     data-month="month2" 
+                                     data-month-name=""
+                                     style="cursor: pointer;"
+                                     onclick="showMonthKeys('month2', '')" id="month2Card">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="badge bg-info fs-6 px-3 py-2" id="month2Badge"></span>
+                                            <small class="text-muted">2 tháng trước</small>
+                                        </div>
+                                        <div class="row text-center">
+                                            <div class="col-4">
+                                                <h4 id="month2Total" class="text-info mb-0">{{ stats.month_2_keys or 0 }}</h4>
+                                                <small class="text-muted">Tổng</small>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 id="month2Pro" class="text-warning mb-0">{{ stats.month_2_pro or 0 }}</h4>
+                                                <small class="text-muted">Pro</small>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 id="month2Normal" class="text-info mb-0">{{ (stats.month_2_keys or 0) - (stats.month_2_pro or 0) }}</h4>
+                                                <small class="text-muted">Thường</small>
+                                            </div>
+                                        </div>
+                                        <div class="text-center mt-2">
+                                            {% set month2_percentage = ((stats.month_2_keys or 0) / 50 * 100) if (stats.month_2_keys or 0) < 50 else 100 %}
+                                            {% if month2_percentage >= 80 %}
+                                                <span id="month2Badge" class="badge bg-success">🔥 Xuất sắc</span>
+                                            {% elif month2_percentage >= 60 %}
+                                                <span id="month2Badge" class="badge bg-warning">⭐ Tốt</span>
+                                            {% elif month2_percentage >= 40 %}
+                                                <span id="month2Badge" class="badge bg-info">📈 Trung bình</span>
+                                            {% elif month2_percentage > 0 %}
+                                                <span id="month2Badge" class="badge bg-secondary">📊 Bắt đầu</span>
+                                            {% else %}
+                                                <span id="month2Badge" class="badge bg-light text-dark">🔘 Chưa có</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 3 tháng trước -->
+                            <div class="col-12 col-md-6">
+                                <div class="card border-warning month-card" 
+                                     data-month="month3" 
+                                     data-month-name=""
+                                     style="cursor: pointer;"
+                                     onclick="showMonthKeys('month3', '')" id="month3Card">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="badge bg-warning fs-6 px-3 py-2" id="month3Badge"></span>
+                                            <small class="text-muted">3 tháng trước</small>
+                                        </div>
+                                        <div class="row text-center">
+                                            <div class="col-4">
+                                                <h4 id="month3Total" class="text-warning mb-0">{{ stats.month_3_keys or 0 }}</h4>
+                                                <small class="text-muted">Tổng</small>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 id="month3Pro" class="text-warning mb-0">{{ stats.month_3_pro or 0 }}</h4>
+                                                <small class="text-muted">Pro</small>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 id="month3Normal" class="text-info mb-0">{{ (stats.month_3_keys or 0) - (stats.month_3_pro or 0) }}</h4>
+                                                <small class="text-muted">Thường</small>
+                                            </div>
+                                        </div>
+                                        <div class="text-center mt-2">
+                                            {% set month3_percentage = ((stats.month_3_keys or 0) / 50 * 100) if (stats.month_3_keys or 0) < 50 else 100 %}
+                                            {% if month3_percentage >= 80 %}
+                                                <span id="month3Badge" class="badge bg-success">🔥 Xuất sắc</span>
+                                            {% elif month3_percentage >= 60 %}
+                                                <span id="month3Badge" class="badge bg-warning">⭐ Tốt</span>
+                                            {% elif month3_percentage >= 40 %}
+                                                <span id="month3Badge" class="badge bg-info">📈 Trung bình</span>
+                                            {% elif month3_percentage > 0 %}
+                                                <span id="month3Badge" class="badge bg-secondary">📊 Bắt đầu</span>
+                                            {% else %}
+                                                <span id="month3Badge" class="badge bg-light text-dark">🔘 Chưa có</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 4 tháng trước -->
+                            <div class="col-12 col-md-6">
+                                <div class="card border-success month-card" 
+                                     data-month="month4" 
+                                     data-month-name=""
+                                     style="cursor: pointer;"
+                                     onclick="showMonthKeys('month4', '')" id="month4Card">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="badge bg-success fs-6 px-3 py-2" id="month4Badge"></span>
+                                            <small class="text-muted">4 tháng trước</small>
+                                        </div>
+                                        <div class="row text-center">
+                                            <div class="col-4">
+                                                <h4 id="month4Total" class="text-success mb-0">{{ stats.month_4_keys or 0 }}</h4>
+                                                <small class="text-muted">Tổng</small>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 id="month4Pro" class="text-warning mb-0">{{ stats.month_4_pro or 0 }}</h4>
+                                                <small class="text-muted">Pro</small>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 id="month4Normal" class="text-info mb-0">{{ (stats.month_4_keys or 0) - (stats.month_4_pro or 0) }}</h4>
+                                                <small class="text-muted">Thường</small>
+                                            </div>
+                                        </div>
+                                        <div class="text-center mt-2">
+                                            {% set month4_percentage = ((stats.month_4_keys or 0) / 50 * 100) if (stats.month_4_keys or 0) < 50 else 100 %}
+                                            {% if month4_percentage >= 80 %}
+                                                <span id="month4Badge" class="badge bg-success">🔥 Xuất sắc</span>
+                                            {% elif month4_percentage >= 60 %}
+                                                <span id="month4Badge" class="badge bg-warning">⭐ Tốt</span>
+                                            {% elif month4_percentage >= 40 %}
+                                                <span id="month4Badge" class="badge bg-info">📈 Trung bình</span>
+                                            {% elif month4_percentage > 0 %}
+                                                <span id="month4Badge" class="badge bg-secondary">📊 Bắt đầu</span>
+                                            {% else %}
+                                                <span id="month4Badge" class="badge bg-light text-dark">🔘 Chưa có</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 5 tháng trước -->
+                            <div class="col-12 col-md-6">
+                                <div class="card border-danger month-card" 
+                                     data-month="month5" 
+                                     data-month-name=""
+                                     style="cursor: pointer;"
+                                     onclick="showMonthKeys('month5', '')" id="month5Card">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="badge bg-danger fs-6 px-3 py-2" id="month5Badge"></span>
+                                            <small class="text-muted">5 tháng trước</small>
+                                        </div>
+                                        <div class="row text-center">
+                                            <div class="col-4">
+                                                <h4 id="month5Total" class="text-danger mb-0">{{ stats.month_5_keys or 0 }}</h4>
+                                                <small class="text-muted">Tổng</small>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 id="month5Pro" class="text-warning mb-0">{{ stats.month_5_pro or 0 }}</h4>
+                                                <small class="text-muted">Pro</small>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 id="month5Normal" class="text-info mb-0">{{ (stats.month_5_keys or 0) - (stats.month_5_pro or 0) }}</h4>
+                                                <small class="text-muted">Thường</small>
+                                            </div>
+                                        </div>
+                                        <div class="text-center mt-2">
+                                            {% set month5_percentage = ((stats.month_5_keys or 0) / 50 * 100) if (stats.month_5_keys or 0) < 50 else 100 %}
+                                            {% if month5_percentage >= 80 %}
+                                                <span id="month5Badge" class="badge bg-success">🔥 Xuất sắc</span>
+                                            {% elif month5_percentage >= 60 %}
+                                                <span id="month5Badge" class="badge bg-warning">⭐ Tốt</span>
+                                            {% elif month5_percentage >= 40 %}
+                                                <span id="month5Badge" class="badge bg-info">📈 Trung bình</span>
+                                            {% elif month5_percentage > 0 %}
+                                                <span id="month5Badge" class="badge bg-secondary">📊 Bắt đầu</span>
+                                            {% else %}
+                                                <span id="month5Badge" class="badge bg-light text-dark">🔘 Chưa có</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-12 col-lg-4">
+                        <h6 class="text-success mb-3">
+                            <i class="fas fa-chart-pie me-2"></i>Tóm tắt 6 tháng
+                        </h6>
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <div class="row">
+                                    <div class="col-6 mb-3">
+                                        <h4 id="total6Months" class="text-primary mb-1">{{ (stats.current_month_keys or 0) + (stats.last_month_keys or 0) + (stats.month_2_keys or 0) + (stats.month_3_keys or 0) + (stats.month_4_keys or 0) + (stats.month_5_keys or 0) }}</h4>
+                                        <small class="text-muted">Tổng key</small>
+                                    </div>
+                                    <div class="col-6 mb-3">
+                                        <h4 id="totalPro6Months" class="text-warning mb-1">{{ (stats.current_month_pro or 0) + (stats.last_month_pro or 0) + (stats.month_2_pro or 0) + (stats.month_3_pro or 0) + (stats.month_4_pro or 0) + (stats.month_5_pro or 0) }}</h4>
+                                        <small class="text-muted">Key Pro</small>
+                                    </div>
+                                    <div class="col-12 mb-3">
+                                        <h4 id="average6Months" class="text-info mb-1">{{ ((stats.current_month_keys or 0) + (stats.last_month_keys or 0) + (stats.month_2_keys or 0) + (stats.month_3_keys or 0) + (stats.month_4_keys or 0) + (stats.month_5_keys or 0)) / 6 | round(1) }}</h4>
+                                        <small class="text-muted">Trung bình/tháng</small>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-flex justify-content-center align-items-center mb-3" style="height: 60px;">
+                                    {% set total_keys_6months = (stats.current_month_keys or 0) + (stats.last_month_keys or 0) + (stats.month_2_keys or 0) + (stats.month_3_keys or 0) + (stats.month_4_keys or 0) + (stats.month_5_keys or 0) %}
+                                    {% set total_pro_6months = (stats.current_month_pro or 0) + (stats.last_month_pro or 0) + (stats.month_2_pro or 0) + (stats.month_3_pro or 0) + (stats.month_4_pro or 0) + (stats.month_5_pro or 0) %}
+                                    {% set pro_ratio = (total_pro_6months / (total_keys_6months + 1) * 100) | round(1) if total_keys_6months > 0 else 0 %}
+                                    
+                                    <div class="text-center">
+                                        <div class="d-flex align-items-center justify-content-center mb-2">
+                                            <span id="proRatio6Months" class="badge bg-warning rounded-pill px-4 py-3 fs-5 me-2">
+                                                {{ pro_ratio }}%
+                                            </span>
+                                            {% if pro_ratio >= 80 %}
+                                                <span class="text-success">🏆 Tuyệt vời</span>
+                                            {% elif pro_ratio >= 60 %}
+                                                <span class="text-warning">⭐ Khá tốt</span>
+                                            {% elif pro_ratio >= 40 %}
+                                                <span class="text-info">📊 Ổn định</span>
+                                            {% elif pro_ratio >= 20 %}
+                                                <span class="text-muted">📈 Phát triển</span>
+                                            {% else %}
+                                                <span class="text-secondary">🔰 Khởi đầu</span>
+                                            {% endif %}
+                                        </div>
+                                        <small id="proRatioDetail6Months" class="text-muted d-block">{{ total_pro_6months }}/{{ total_keys_6months }} Key Pro</small>
+                                    </div>
+                                </div>
+                                <small class="text-muted">Tỷ lệ Key Pro</small>
+                            </div>
+                        </div>
+                        
+                        <!-- Thông tin chi tiết động -->
+                        <div id="monthInsights" class="mt-3">
+                            <!-- Sẽ được cập nhật bởi JavaScript -->
+                        </div>
+                        
+                        <div class="mt-3">
+                            <h6 class="text-info mb-2">
+                                <i class="fas fa-trending-up me-2"></i>Xu hướng
+                            </h6>
+                            {% set current = stats.current_month_keys or 0 %}
+                            {% set last = stats.last_month_keys or 0 %}
+                            {% if current > last %}
+                                <div class="alert alert-success py-2">
+                                    <i class="fas fa-arrow-up me-1"></i>
+                                    <small>Tăng {{ current - last }} key so với tháng trước</small>
+                                </div>
+                            {% elif current < last %}
+                                <div class="alert alert-warning py-2">
+                                    <i class="fas fa-arrow-down me-1"></i>
+                                    <small>Giảm {{ last - current }} key so với tháng trước</small>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-info py-2">
+                                    <i class="fas fa-minus me-1"></i>
+                                    <small>Giữ nguyên so với tháng trước</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="alert alert-success mt-3">
+                    <i class="fas fa-lightbulb me-2"></i>
+                    <strong>Ghi chú:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li><strong>Dữ liệu thật:</strong> Thống kê được cập nhật từ database thực tế qua API</li>
+                        <li><strong>Đồng bộ:</strong> Số liệu trên dashboard và modal luôn khớp nhau 100%</li>
+                        <li>Key Pro bao gồm tất cả key có tính năng Pro (bất kỳ thời hạn nào)</li>
+                        <li>Đánh giá dựa trên mục tiêu 10 key/tháng: 🔥Xuất sắc (≥10), ⭐Tốt (≥7), 📈Trung bình (≥4), 📊Bắt đầu (≥1), 🔘Chưa có (0)</li>
+                        <li>Layout card giúp dễ dàng so sánh và theo dõi xu hướng phát triển giữa các tháng</li>
+                        <li>Màu sắc card phản ánh thời gian: xanh dương (hiện tại), xám (gần đây), đỏ (xa nhất)</li>
+                        <li><strong>Modal chi tiết:</strong> Bấm vào từng card tháng để xem danh sách key cụ thể</li>
+                        <li><strong>Pro hết hạn:</strong> Hiển thị riêng số lượng Pro còn hiệu lực và Pro đã hết hạn</li>
+                        <li><strong>Lọc nâng cao:</strong> Có thể lọc riêng "Chỉ Key Pro (đã hết hạn)" trong modal</li>
+                        <li><strong>Xuất Excel:</strong> File xuất bao gồm cả trạng thái Pro chi tiết (còn hiệu lực/hết hạn)</li>
+                        <li><strong>Bảng chi tiết:</strong> Cột "Hạn Pro" hiển thị chữ đỏ cho Pro hết hạn, có nút xem chi tiết</li>
+                        <li><strong>Responsive:</strong> Giao diện tối ưu cho cả desktop và mobile, ẩn cột không cần thiết trên màn hình nhỏ</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal hiển thị danh sách key theo tháng -->
+<div class="modal fade" id="monthKeysModal" tabindex="-1" aria-labelledby="monthKeysModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="monthKeysModalLabel">
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    Danh sách Key - <span id="modalMonthName">Tháng hiện tại</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Thống kê tóm tắt cho tháng được chọn -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap">
+                            <div class="mb-2 mb-md-0">
+                                <strong id="modalMonthSummary">Tháng này có tổng cộng 0 key</strong>
+                            </div>
+                            <div class="d-flex gap-2 flex-wrap justify-content-center justify-content-md-end">
+                                <span class="badge bg-warning fs-6 px-3 py-2">
+                                    <i class="fas fa-star me-1"></i>
+                                    <span id="modalProActiveCount">0</span> Pro
+                                </span>
+                                <span class="badge bg-danger fs-6 px-3 py-2">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                    <span id="modalProExpiredCount">0</span> Pro Hết hạn
+                                </span>
+                                <span class="badge bg-info fs-6 px-3 py-2">
+                                    <i class="fas fa-key me-1"></i>
+                                    <span id="modalNormalCount">0</span> Thường
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bộ lọc -->
+                <div class="row mb-3">
+                    <div class="col-12 col-md-6">
+                        <label for="keyTypeFilter" class="form-label">Lọc theo loại:</label>
+                        <select class="form-select" id="keyTypeFilter" onchange="filterKeys()">
+                            <option value="all">Tất cả loại key</option>
+                            <option value="pro">Chỉ Key Pro (còn hiệu lực)</option>
+                            <option value="pro_expired">Chỉ Key Pro (đã hết hạn)</option>
+                            <option value="normal">Chỉ Key thường</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="keyStatusFilter" class="form-label">Lọc theo trạng thái:</label>
+                        <select class="form-select" id="keyStatusFilter" onchange="filterKeys()">
+                            <option value="all">Tất cả trạng thái</option>
+                            <option value="active">Đang hoạt động</option>
+                            <option value="expired">Đã hết hạn</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Loading spinner -->
+                <div id="modalLoading" class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Đang tải...</span>
+                    </div>
+                    <p class="mt-2">Đang tải danh sách key...</p>
+                </div>
+
+                <!-- Bảng danh sách key -->
+                <div id="keysTableContainer" style="display: none;">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="keysTable">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th style="width: 4%;">STT</th>
+                                    <th style="width: 20%;">Mã Key</th>
+                                    <th style="width: 12%;">Loại</th>
+                                    <th style="width: 12%;">Trạng thái</th>
+                                    <th style="width: 15%;">Ngày tạo</th>
+                                    <th style="width: 15%;">Hạn key</th>
+                                    <th style="width: 15%;">Hạn Pro</th>
+                                    <th style="width: 7%;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="keysTableBody">
+                                <!-- Danh sách key sẽ được load động -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Thông báo không có key -->
+                    <div id="noKeysMessage" class="text-center py-5" style="display: none;">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">Không có key nào</h5>
+                        <p class="text-muted">Tháng này chưa có key nào được tạo hoặc không có key nào phù hợp với bộ lọc.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <div class="d-flex justify-content-between w-100">
+                    <div>
+                        <span class="text-muted">
+                            Hiển thị <span id="displayedKeysCount">0</span> / <span id="totalKeysCount">0</span> key
+                        </span>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-2"></i>Đóng
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="exportKeys()">
+                            <i class="fas fa-download me-2"></i>Xuất Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block styles %}
+<style>
+    /* Animation keyframes */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes fadeInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes scaleIn {
+        from {
+            opacity: 0;
+            transform: scale(0.8);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    @keyframes slideInLeft {
+        from {
+            opacity: 0;
+            transform: translateX(-50px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(50px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes bounce {
+        0%, 20%, 53%, 80%, 100% {
+            animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+            transform: translate3d(0, 0, 0);
+        }
+        40%, 43% {
+            animation-timing-function: cubic-bezier(0.755, 0.05, 0.855, 0.06);
+            transform: translate3d(0, -30px, 0) scaleY(1.1);
+        }
+        70% {
+            animation-timing-function: cubic-bezier(0.755, 0.05, 0.855, 0.06);
+            transform: translate3d(0, -15px, 0) scaleY(1.05);
+        }
+        90% {
+            transform: translate3d(0, -4px, 0) scaleY(1.02);
+        }
+    }
+
+    @keyframes pulse {
+        0% {
+            transform: scale(1);
+            box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.7);
+        }
+        70% {
+            transform: scale(1.05);
+            box-shadow: 0 0 0 10px rgba(0, 123, 255, 0);
+        }
+        100% {
+            transform: scale(1);
+            box-shadow: 0 0 0 0 rgba(0, 123, 255, 0);
+        }
+    }
+
+    @keyframes countUp {
+        from {
+            opacity: 0;
+            transform: scale(0.5);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    /* Apply animations */
+    .dashboard-header {
+        animation: fadeInDown 0.8s ease-out;
+    }
+
+    .stats-card {
+        animation: fadeInUp 0.6s ease-out;
+        transition: all 0.3s ease;
+    }
+
+    .stats-card:nth-child(1) { animation-delay: 0.1s; }
+    .stats-card:nth-child(2) { animation-delay: 0.2s; }
+    .stats-card:nth-child(3) { animation-delay: 0.3s; }
+    .stats-card:nth-child(4) { animation-delay: 0.4s; }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    .stats-card .card-body {
+        transition: all 0.3s ease;
+    }
+
+    .stats-card:hover .card-body i {
+        animation: bounce 1s;
+    }
+
+    .stats-number {
+        animation: countUp 1s ease-out;
+        transition: all 0.3s ease;
+    }
+
+    .stats-card:hover .stats-number {
+        transform: scale(1.1);
+    }
+
+    .quick-actions {
+        animation: slideInLeft 0.8s ease-out 0.3s both;
+    }
+
+    .user-info {
+        animation: slideInRight 0.8s ease-out 0.4s both;
+    }
+
+    .pricing-table {
+        animation: fadeInUp 0.8s ease-out 0.5s both;
+    }
+
+    .btn {
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 0;
+        height: 0;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        transition: width 0.6s, height 0.6s;
+    }
+
+    .btn:active::before {
+        width: 300px;
+        height: 300px;
+    }
+
+    .card {
+        transition: all 0.3s ease;
+        border: none;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .card:hover {
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .badge {
+        transition: all 0.3s ease;
+    }
+
+    .badge:hover {
+        transform: scale(1.1);
+    }
+
+    .table-responsive {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    .table tbody tr {
+        transition: all 0.3s ease;
+    }
+
+    .table tbody tr:hover {
+        transform: scale(1.02);
+        background-color: rgba(0, 123, 255, 0.05);
+    }
+
+    /* Floating animation for icons */
+    @keyframes float {
+        0%, 100% {
+            transform: translateY(0px);
+        }
+        50% {
+            transform: translateY(-10px);
+        }
+    }
+
+    .floating-icon {
+        animation: float 3s ease-in-out infinite;
+    }
+
+    .floating-icon:nth-child(2n) {
+        animation-delay: 1s;
+    }
+
+    /* Loading skeleton effect */
+    @keyframes shimmer {
+        0% {
+            background-position: -468px 0;
+        }
+        100% {
+            background-position: 468px 0;
+        }
+    }
+
+    .skeleton {
+        animation: shimmer 1.2s ease-in-out infinite;
+        background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+        background-size: 400% 100%;
+    }
+
+    /* Progress bar animation */
+    @keyframes progressBarGrow {
+        from {
+            width: 0%;
+        }
+    }
+
+    /* Progress bar styling */
+    .progress {
+        background-color: rgba(0, 0, 0, 0.1);
+    }
+    
+    .progress-bar {
+        transition: none !important;
+        animation: none !important;
+    }
+
+    /* Glowing effect */
+    @keyframes glow {
+        0%, 100% {
+            box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
+        }
+        50% {
+            box-shadow: 0 0 20px rgba(0, 123, 255, 0.8);
+        }
+    }
+
+    .glow-effect {
+        animation: glow 2s ease-in-out infinite;
+    }
+
+    /* Typing animation for time */
+    .typing-effect {
+        border-right: 2px solid #fff;
+        animation: blink-caret 1s step-end infinite;
+    }
+
+    @keyframes blink-caret {
+        from, to {
+            border-color: transparent;
+        }
+        50% {
+            border-color: #fff;
+        }
+    }
+
+    /* Month card styles */
+    .month-card {
+        transition: all 0.3s ease;
+        cursor: pointer !important;
+    }
+
+    .month-card:hover {
+        transform: translateY(-5px) scale(1.02);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        border-width: 2px !important;
+    }
+
+    .month-card:active {
+        transform: translateY(-2px) scale(0.98);
+    }
+
+    /* Modal styles */
+    .modal-xl {
+        max-width: 95%;
+    }
+
+    #keysTable th {
+        position: sticky;
+        top: 0;
+        background-color: var(--bs-primary);
+        color: white;
+        z-index: 10;
+    }
+
+    #keysTable tbody tr {
+        transition: all 0.2s ease;
+    }
+
+    #keysTable tbody tr:hover {
+        background-color: rgba(13, 110, 253, 0.1);
+        transform: scale(1.01);
+    }
+
+    .modal-body {
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+
+    /* Badge animations */
+    .badge {
+        transition: all 0.3s ease;
+    }
+
+    .badge:hover {
+        transform: scale(1.1);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Loading animation */
+    .spinner-border {
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    /* Styling đặc biệt cho Pro hết hạn */
+    .badge.bg-danger {
+        position: relative;
+        animation: warning-pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes warning-pulse {
+        0%, 100% {
+            box-shadow: 0 0 5px rgba(220, 53, 69, 0.5);
+        }
+        50% {
+            box-shadow: 0 0 15px rgba(220, 53, 69, 0.8);
+        }
+    }
+
+    /* Tooltip cho Pro hết hạn */
+    .pro-expired-tooltip {
+        position: relative;
+        cursor: help;
+    }
+
+    .pro-expired-tooltip:hover::after {
+        content: 'Key Pro đã hết hạn - Không còn các tính năng Pro';
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.9);
+        color: white;
+        padding: 8px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: nowrap;
+        z-index: 1000;
+        margin-bottom: 5px;
+    }
+
+    .pro-expired-tooltip:hover::before {
+        content: '';
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        border: 5px solid transparent;
+        border-top-color: rgba(0, 0, 0, 0.9);
+        z-index: 1000;
+    }
+
+    /* Responsive cho modal stats badges */
+    @media (max-width: 768px) {
+        .alert.alert-info .d-flex {
+            flex-direction: column;
+            align-items: stretch !important;
+        }
+        
+        .alert.alert-info .d-flex > div:first-child {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .alert.alert-info .badge {
+            margin: 5px;
+            padding: 8px 12px;
+            font-size: 14px;
+        }
+    }
+
+    /* Styling cho cột hạn Pro hết hạn */
+    .pro-expired-date {
+        color: #dc3545 !important;
+        font-weight: bold !important;
+        text-shadow: 0 0 3px rgba(220, 53, 69, 0.3);
+    }
+
+    /* Responsive table styling */
+    @media (max-width: 992px) {
+        #keysTable th:nth-child(8) {
+            display: none;
+        }
+        #keysTable td:nth-child(8) {
+            display: none;
+        }
+    }
+
+    @media (max-width: 768px) {
+        #keysTable th:nth-child(6),
+        #keysTable th:nth-child(7) {
+            font-size: 12px;
+            padding: 8px 4px;
+        }
+        #keysTable td:nth-child(6),
+        #keysTable td:nth-child(7) {
+            font-size: 11px;
+            padding: 8px 4px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Cập nhật thời gian hiện tại với typing effect
+    function updateTime() {
+        const now = new Date();
+        const timeString = now.toLocaleString('vi-VN', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        });
+        
+        const timeElement = document.getElementById('current-time');
+        if (timeElement) {
+            timeElement.textContent = timeString;
+        }
+    }
+
+    // Counter animation for stats
+    function animateCounter(element, target) {
+        let current = 0;
+        const increment = target / 50;
+        const timer = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+                current = target;
+                clearInterval(timer);
+            }
+            element.textContent = Math.floor(current);
+        }, 30);
+    }
+
+    // Intersection Observer for scroll animations
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.animationPlayState = 'running';
+                
+                // Animate counters when stats cards come into view
+                if (entry.target.classList.contains('stats-card')) {
+                    const numberElement = entry.target.querySelector('.stats-number');
+                    if (numberElement && !numberElement.dataset.animated) {
+                        const target = parseInt(numberElement.textContent);
+                        numberElement.dataset.animated = 'true';
+                        animateCounter(numberElement, target);
+                    }
+                }
+            }
+        });
+    }, observerOptions);
+
+    // Hàm cập nhật tháng động
+    function updateDynamicMonths() {
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth() + 1; // 0-11 -> 1-12
+        
+        // Tính các tháng
+        const months = [];
+        for (let i = 0; i < 6; i++) {
+            let month = currentMonth - i;
+            let year = currentYear;
+            
+            if (month <= 0) {
+                month += 12;
+                year -= 1;
+            }
+            
+            months.push({
+                month: month,
+                year: year,
+                display: String(month).padStart(2, '0') + '/' + year
+            });
+        }
+        
+        // Cập nhật dropdown selector
+        const currentOption = document.getElementById('currentOption');
+        const lastOption = document.getElementById('lastOption');
+        const month2Option = document.getElementById('month2Option');
+        const month3Option = document.getElementById('month3Option');
+        const month4Option = document.getElementById('month4Option');
+        const month5Option = document.getElementById('month5Option');
+        
+        if (currentOption) currentOption.textContent = `Tháng hiện tại (${months[0].display})`;
+        if (lastOption) lastOption.textContent = `Tháng trước (${months[1].display})`;
+        if (month2Option) month2Option.textContent = `2 tháng trước (${months[2].display})`;
+        if (month3Option) month3Option.textContent = `3 tháng trước (${months[3].display})`;
+        if (month4Option) month4Option.textContent = `4 tháng trước (${months[4].display})`;
+        if (month5Option) month5Option.textContent = `5 tháng trước (${months[5].display})`;
+        
+        // Cập nhật badge tháng trong các card
+        const currentMonthBadge = document.getElementById('currentMonthBadge');
+        const lastMonthBadge = document.getElementById('lastMonthBadge');
+        const month2Badge = document.getElementById('month2Badge');
+        const month3Badge = document.getElementById('month3Badge');
+        const month4Badge = document.getElementById('month4Badge');
+        const month5Badge = document.getElementById('month5Badge');
+        
+        if (currentMonthBadge) currentMonthBadge.textContent = months[0].display;
+        if (lastMonthBadge) lastMonthBadge.textContent = months[1].display;
+        if (month2Badge) month2Badge.textContent = months[2].display;
+        if (month3Badge) month3Badge.textContent = months[3].display;
+        if (month4Badge) month4Badge.textContent = months[4].display;
+        if (month5Badge) month5Badge.textContent = months[5].display;
+        
+        // Cập nhật onclick events với tên tháng đúng
+        const currentCard = document.getElementById('currentMonthCard');
+        const lastCard = document.getElementById('lastMonthCard');
+        const month2Card = document.getElementById('month2Card');
+        const month3Card = document.getElementById('month3Card');
+        const month4Card = document.getElementById('month4Card');
+        const month5Card = document.getElementById('month5Card');
+        
+        if (currentCard) {
+            currentCard.setAttribute('data-month-name', `Tháng hiện tại (${months[0].display})`);
+            currentCard.setAttribute('onclick', `showMonthKeys('current', 'Tháng hiện tại (${months[0].display})')`);
+        }
+        if (lastCard) {
+            lastCard.setAttribute('data-month-name', `Tháng trước (${months[1].display})`);
+            lastCard.setAttribute('onclick', `showMonthKeys('last', 'Tháng trước (${months[1].display})')`);
+        }
+        if (month2Card) {
+            month2Card.setAttribute('data-month-name', `2 tháng trước (${months[2].display})`);
+            month2Card.setAttribute('onclick', `showMonthKeys('month2', '2 tháng trước (${months[2].display})')`);
+        }
+        if (month3Card) {
+            month3Card.setAttribute('data-month-name', `3 tháng trước (${months[3].display})`);
+            month3Card.setAttribute('onclick', `showMonthKeys('month3', '3 tháng trước (${months[3].display})')`);
+        }
+        if (month4Card) {
+            month4Card.setAttribute('data-month-name', `4 tháng trước (${months[4].display})`);
+            month4Card.setAttribute('onclick', `showMonthKeys('month4', '4 tháng trước (${months[4].display})')`);
+        }
+        if (month5Card) {
+            month5Card.setAttribute('data-month-name', `5 tháng trước (${months[5].display})`);
+            month5Card.setAttribute('onclick', `showMonthKeys('month5', '5 tháng trước (${months[5].display})')`);
+        }
+        
+        console.log('✅ Updated dynamic months:', months);
+    }
+
+    // Initialize animations when DOM is loaded
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('DOM loaded, initializing dashboard...');
+        
+        // Cập nhật tháng động trước tiên
+        updateDynamicMonths();
+        
+        // Add animation classes
+        const statsCards = document.querySelectorAll('.col-6.col-md-3');
+        statsCards.forEach((card, index) => {
+            card.classList.add('stats-card');
+            card.style.animationDelay = `${(index + 1) * 0.1}s`;
+            observer.observe(card);
+        });
+
+        // Add floating animation to icons
+        const icons = document.querySelectorAll('.fa-2x, .fa-md-3x');
+        icons.forEach((icon, index) => {
+            if (index % 2 === 0) {
+                icon.classList.add('floating-icon');
+            }
+        });
+
+        // Add classes for other animations
+        const header = document.querySelector('.d-flex.flex-column.flex-md-row');
+        if (header) {
+            header.classList.add('dashboard-header');
+        }
+
+        const quickActions = document.querySelector('.col-12.col-lg-6:first-of-type');
+        if (quickActions) {
+            quickActions.classList.add('quick-actions');
+        }
+
+        const userInfo = document.querySelector('.col-12.col-lg-6:last-of-type');
+        if (userInfo) {
+            userInfo.classList.add('user-info');
+        }
+
+        const pricingTable = document.querySelector('.col-12:last-child');
+        if (pricingTable) {
+            pricingTable.classList.add('pricing-table');
+        }
+
+        // Add stats-number class to numbers
+        const statNumbers = document.querySelectorAll('.h5.h-md-3.fw-bold');
+        statNumbers.forEach(num => {
+            num.classList.add('stats-number');
+        });
+
+        // Add ripple effect to buttons
+        const buttons = document.querySelectorAll('.btn');
+        buttons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                const ripple = document.createElement('span');
+                const rect = this.getBoundingClientRect();
+                const size = Math.max(rect.width, rect.height);
+                const x = e.clientX - rect.left - size / 2;
+                const y = e.clientY - rect.top - size / 2;
+                
+                ripple.style.width = ripple.style.height = size + 'px';
+                ripple.style.left = x + 'px';
+                ripple.style.top = y + 'px';
+                ripple.classList.add('ripple');
+                
+                this.appendChild(ripple);
+                
+                setTimeout(() => {
+                    ripple.remove();
+                }, 600);
+            });
+        });
+
+        // Add glow effect to active status badge
+        const statusBadges = document.querySelectorAll('.badge.bg-success');
+        statusBadges.forEach(badge => {
+            if (badge.textContent.includes('Online') || badge.textContent.includes('Đang hoạt động')) {
+                badge.classList.add('glow-effect');
+            }
+        });
+
+        // Stagger table row animations
+        const tableRows = document.querySelectorAll('.table tbody tr');
+        tableRows.forEach((row, index) => {
+            row.style.animationDelay = `${index * 0.1}s`;
+            row.style.opacity = '0';
+            row.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s forwards`;
+        });
+
+        // Update time with animation
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // Add typing effect to time display
+        const timeElement = document.getElementById('current-time');
+        if (timeElement) {
+            timeElement.classList.add('typing-effect');
+        }
+    });
+
+    // Dữ liệu thống kê sẽ được cập nhật từ API thực tế
+    // Không cần dữ liệu tĩnh nữa vì đã có monthlyKeysData
+
+    // Hàm hiển thị chi tiết tháng được chọn  
+    function showMonthDetails() {
+        var selector = document.getElementById('monthSelector');
+        if (!selector) return;
+        
+        var selectedMonth = selector.value;
+        var monthData = monthlyKeysData[selectedMonth]; // Sử dụng dữ liệu thật
+        
+        if (monthData) {
+            var totalEl = document.getElementById('selectedMonthTotal');
+            var proEl = document.getElementById('selectedMonthPro'); 
+            var normalEl = document.getElementById('selectedMonthNormal');
+            var card = document.getElementById('monthDetailsCard');
+            
+            if (totalEl) totalEl.textContent = monthData.total;
+            if (proEl) proEl.textContent = monthData.pro;
+            if (normalEl) normalEl.textContent = monthData.normal;
+            if (card) {
+                // Cập nhật màu sắc card theo tháng
+                const colors = {
+                    'current': 'primary',
+                    'last': 'secondary', 
+                    'month2': 'info',
+                    'month3': 'warning',
+                    'month4': 'success',
+                    'month5': 'danger'
+                };
+                card.className = 'card bg-' + colors[selectedMonth] + ' text-white';
+                card.style.transform = 'scale(0.95)';
+                setTimeout(function() { card.style.transform = 'scale(1)'; }, 100);
+            }
+        }
+    }
+
+    // Hàm cập nhật insights
+    function updateInsights() {
+        var months = [
+            { name: 'Tháng này', total: monthlyKeysData.current.total, pro: monthlyKeysData.current.pro },
+            { name: 'Tháng trước', total: monthlyKeysData.last.total, pro: monthlyKeysData.last.pro },
+            { name: 'Tháng -2', total: monthlyKeysData.month2.total, pro: monthlyKeysData.month2.pro },
+            { name: 'Tháng -3', total: monthlyKeysData.month3.total, pro: monthlyKeysData.month3.pro },
+            { name: 'Tháng -4', total: monthlyKeysData.month4.total, pro: monthlyKeysData.month4.pro },
+            { name: 'Tháng -5', total: monthlyKeysData.month5.total, pro: monthlyKeysData.month5.pro }
+        ];
+        var maxMonth = months[0];
+        var minMonth = months[0];
+        var total6Months = 0;
+        var totalPro6Months = 0;
+        
+        for (var i = 0; i < months.length; i++) {
+            if (months[i].total > maxMonth.total) maxMonth = months[i];
+            if (months[i].total < minMonth.total) minMonth = months[i];
+            total6Months += months[i].total;
+            totalPro6Months += months[i].pro;
+        }
+        
+        var proPercentage = total6Months > 0 ? ((totalPro6Months / total6Months) * 100).toFixed(1) : 0;
+        var insightContainer = document.getElementById('monthInsights');
+        
+        if (insightContainer) {
+            insightContainer.innerHTML = '<div class="alert alert-info">' +
+                '<h6><i class="fas fa-lightbulb me-2"></i>Thông tin chi tiết:</h6>' +
+                '<ul class="mb-0">' +
+                '<li><strong>Tháng cao nhất:</strong> ' + maxMonth.name + ' với ' + maxMonth.total + ' key</li>' +
+                '<li><strong>Tháng thấp nhất:</strong> ' + minMonth.name + ' với ' + minMonth.total + ' key</li>' +
+                '<li><strong>Tổng 6 tháng:</strong> ' + total6Months + ' key (' + totalPro6Months
+                '<li><strong>Tỷ lệ Pro:</strong> ' + proPercentage + '%</li>' +
+                '<li><strong>Trung bình:</strong> ' + (total6Months / 6).toFixed(1) + ' key/tháng</li>' +
+                '</ul></div>';
+        }
+    }
+
+    // Khởi tạo khi DOM load xong
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Second DOM loaded event, calling functions...');
+        
+        // Load dữ liệu thật cho tất cả các tháng
+        loadAllMonthsData().then(() => {
+            console.log('All monthly data loaded successfully');
+            showMonthDetails();
+        }).catch(error => {
+            console.error('Error loading monthly data:', error);
+            // Fallback: hiển thị với dữ liệu trống
+            showMonthDetails();
+            updateInsights();
+        });
+        
+        // Thêm sự kiện hover cho bảng
+        var tableRows = document.querySelectorAll('.table tbody tr');
+        tableRows.forEach(function(row) {
+            row.addEventListener('mouseenter', function() {
+                this.style.backgroundColor = 'rgba(0, 123, 255, 0.1)';
+                this.style.transform = 'translateX(5px)';
+            });
+            
+            row.addEventListener('mouseleave', function() {
+                this.style.backgroundColor = '';
+                this.style.transform = 'translateX(0)';
+            });
+        });
+    });
+
+    // Add CSS for animations
+    var style = document.createElement('style');
+    style.textContent = 
+        '.table tbody tr { transition: all 0.3s ease; }' +
+        '#monthDetailsCard { transition: all 0.3s ease; }';
+    document.head.appendChild(style);
+
+    // Dữ liệu key thật từ server cho từng tháng
+    var monthlyKeysData = {
+        current: { keys: [], total: 0, pro: 0, normal: 0 },
+        last: { keys: [], total: 0, pro: 0, normal: 0 },
+        month2: { keys: [], total: 0, pro: 0, normal: 0 },
+        month3: { keys: [], total: 0, pro: 0, normal: 0 },
+        month4: { keys: [], total: 0, pro: 0, normal: 0 },
+        month5: { keys: [], total: 0, pro: 0, normal: 0 }
+    };
+
+    // Hàm load dữ liệu thật cho tất cả các tháng
+    async function loadAllMonthsData() {
+        console.log('Loading real data for all months...');
+        
+        // Hiển thị loading indicator
+        const loadingIndicator = document.getElementById('dataLoadingIndicator');
+        if (loadingIndicator) {
+            loadingIndicator.style.display = 'block';
+        }
+        
+        const monthKeys = ['current', 'last', 'month2', 'month3', 'month4', 'month5'];
+        const promises = monthKeys.map(async (monthKey) => {
+            try {
+                const actualMonth = getActualMonth(monthKey);
+                const response = await fetch('/api/keys_by_month?month=' + actualMonth);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const keys = data.keys || [];
+                    const proCount = keys.filter(key => key.is_pro).length;
+                    
+                    monthlyKeysData[monthKey] = {
+                        keys: keys,
+                        total: keys.length,
+                        pro: proCount,
+                        normal: keys.length - proCount
+                    };
+                    
+                    console.log(`Loaded ${keys.length} keys for ${monthKey} (${actualMonth})`);
+                } else {
+                    console.warn(`Failed to load data for ${monthKey}: ${response.status}`);
+                }
+            } catch (error) {
+                console.error(`Error loading data for ${monthKey}:`, error);
+                // Giữ dữ liệu mặc định (empty)
+            }
+        });
+        
+        await Promise.all(promises);
+        
+        // Ẩn loading indicator
+        if (loadingIndicator) {
+            loadingIndicator.style.display = 'none';
+        }
+        
+        // Cập nhật giao diện sau khi load xong
+        updateMonthlyStats();
+        updateInsights();
+        showMonthDetails(); // Cập nhật card chi tiết tháng được chọn
+        
+        // Hiển thị thông báo thành công
+        showSyncNotification();
+        
+        console.log('All months data loaded:', monthlyKeysData);
+    }
+
+    // Hàm hiển thị thông báo đồng bộ thành công
+    function showSyncNotification() {
+        const notification = document.createElement('div');
+        notification.className = 'alert alert-success alert-dismissible fade show position-fixed';
+        notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        notification.innerHTML = 
+            '<i class="fas fa-check-circle me-2"></i>' +
+            '<strong>Đồng bộ thành công!</strong> Dữ liệu dashboard và modal đã được cập nhật với số liệu thật từ server.' +
+            '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+        
+        document.body.appendChild(notification);
+        
+        // Tự động ẩn sau 5 giây
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.remove();
+            }
+        }, 5000);
+    }
+
+    // Hàm cập nhật thống kê tháng với dữ liệu thật
+    function updateMonthlyStats() {
+        const monthKeys = ['current', 'last', 'month2', 'month3', 'month4', 'month5'];
+        
+        monthKeys.forEach(monthKey => {
+            const data = monthlyKeysData[monthKey];
+            const totalElement = document.getElementById(monthKey + 'Total');
+            const proElement = document.getElementById(monthKey + 'Pro');
+            const normalElement = document.getElementById(monthKey + 'Normal');
+            const badgeElement = document.getElementById(monthKey + 'Badge');
+            
+            if (totalElement) totalElement.textContent = data.total;
+            if (proElement) proElement.textContent = data.pro;
+            if (normalElement) normalElement.textContent = data.normal;
+            
+            // Cập nhật badge đánh giá
+            if (badgeElement) {
+                let badgeText = '';
+                let badgeClass = 'badge bg-secondary';
+                
+                if (data.total >= 10) {
+                    badgeText = '🔥 Xuất sắc';
+                    badgeClass = 'badge bg-success';
+                } else if (data.total >= 7) {
+                    badgeText = '⭐ Tốt';
+                    badgeClass = 'badge bg-warning';
+                } else if (data.total >= 4) {
+                    badgeText = '📈 Trung bình';
+                    badgeClass = 'badge bg-info';
+                } else if (data.total >= 1) {
+                    badgeText = '📊 Bắt đầu';
+                    badgeClass = 'badge bg-secondary';
+                } else {
+                    badgeText = '🔘 Chưa có';
+                    badgeClass = 'badge bg-light text-dark';
+                }
+                
+                badgeElement.textContent = badgeText;
+                badgeElement.className = badgeClass;
+            }
+        });
+        
+        // Cập nhật phần tóm tắt 6 tháng
+        updateSummary6Months();
+    }
+
+    // Hàm cập nhật tóm tắt 6 tháng
+    function updateSummary6Months() {
+        const total6Months = Object.values(monthlyKeysData).reduce((sum, data) => sum + data.total, 0);
+        const totalPro6Months = Object.values(monthlyKeysData).reduce((sum, data) => sum + data.pro, 0);
+        const average = (total6Months / 6).toFixed(1);
+        const proRatio = total6Months > 0 ? ((totalPro6Months / total6Months) * 100).toFixed(1) : 0;
+        
+        // Cập nhật các phần tử tóm tắt
+        const totalElement = document.getElementById('total6Months');
+        const proElement = document.getElementById('totalPro6Months');
+        const averageElement = document.getElementById('average6Months');
+        const ratioElement = document.getElementById('proRatio6Months');
+        const detailElement = document.getElementById('proRatioDetail6Months');
+        
+        if (totalElement) totalElement.textContent = total6Months;
+        if (proElement) proElement.textContent = totalPro6Months;
+        if (averageElement) averageElement.textContent = average;
+        if (ratioElement) ratioElement.textContent = proRatio + '%';
+        if (detailElement) detailElement.textContent = totalPro6Months + '/' + total6Months + ' Key Pro';
+        
+        console.log('Summary updated:', { total6Months, totalPro6Months, average, proRatio });
+    }
+
+    // Biến lưu trữ dữ liệu hiện tại
+    var currentMonthKeys = [];
+    var filteredKeys = [];
+    var currentMonthKey = ''; // Lưu monthKey hiện tại để sử dụng trong filter
+    var isInitialLoad = false; // Flag để ngăn việc cập nhật badge khi load lần đầu
+
+    // Hàm chuyển đổi monthKey thành format YYYY-MM
+    function getActualMonth(monthKey) {
+        var now = new Date();
+        var year = now.getFullYear();
+        var month = now.getMonth() + 1; // getMonth() trả về 0-11
+        
+        switch(monthKey) {
+            case 'current':
+                return year + '-' + String(month).padStart(2, '0');
+            case 'last':
+                var lastMonth = month - 1;
+                if (lastMonth <= 0) {
+                    lastMonth = 12;
+                    year--;
+                }
+                return year + '-' + String(lastMonth).padStart(2, '0');
+            case 'month2':
+                var month2 = month - 2;
+                if (month2 <= 0) {
+                    month2 += 12;
+                    year--;
+                }
+                return year + '-' + String(month2).padStart(2, '0');
+            case 'month3':
+                var month3 = month - 3;
+                if (month3 <= 0) {
+                    month3 += 12;
+                    year--;
+                }
+                return year + '-' + String(month3).padStart(2, '0');
+            case 'month4':
+                var month4 = month - 4;
+                if (month4 <= 0) {
+                    month4 += 12;
+                    year--;
+                }
+                return year + '-' + String(month4).padStart(2, '0');
+            case 'month5':
+                var month5 = month - 5;
+                if (month5 <= 0) {
+                    month5 += 12;
+                    year--;
+                }
+                return year + '-' + String(month5).padStart(2, '0');
+            default:
+                return monthKey; // Trường hợp đã là format YYYY-MM
+        }
+    }
+
+    // Hàm hiển thị modal danh sách key theo tháng
+    function showMonthKeys(monthKey, monthName) {
+        console.log('Showing keys for month:', monthKey, monthName);
+        
+        // Đặt flag để ngăn filter cập nhật badge
+        isInitialLoad = true;
+        
+        // Lưu monthKey hiện tại
+        currentMonthKey = monthKey;
+        
+        // Chuyển đổi monthKey thành format YYYY-MM
+        var actualMonth = getActualMonth(monthKey);
+        console.log('Actual month for API:', actualMonth);
+        
+        // Cập nhật tiêu đề modal
+        document.getElementById('modalMonthName').textContent = monthName;
+        
+        // Hiển thị loading
+        document.getElementById('modalLoading').style.display = 'block';
+        document.getElementById('keysTableContainer').style.display = 'none';
+        document.getElementById('noKeysMessage').style.display = 'none';
+        
+        // Reset bộ lọc
+        document.getElementById('keyTypeFilter').value = 'all';
+        document.getElementById('keyStatusFilter').value = 'all';
+        
+        // Lấy dữ liệu từ API
+        var typeFilter = document.getElementById('keyTypeFilter').value;
+        var statusFilter = document.getElementById('keyStatusFilter').value;
+        
+        fetch('/api/keys_by_month?month=' + actualMonth + '&type=' + typeFilter + '&status=' + statusFilter)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('API response:', data);
+                
+                currentMonthKeys = data.keys || [];
+                
+                // Debug: Log dữ liệu key để kiểm tra
+                console.log('DEBUG: Sample keys data:', currentMonthKeys.slice(0, 3));
+                console.log('DEBUG: All key types:', currentMonthKeys.map(key => ({ 
+                    key_id: key.key_id, 
+                    type: key.type, 
+                    is_pro: key.is_pro, 
+                    pro_status: key.pro_status,
+                    pro_expired: key.pro_expired,
+                    display_type: key.display_type
+                })));
+                
+                // SIMPLIFIED LOGIC: Count each type step by step
+                console.log('🔥 STARTING SIMPLIFIED COUNT LOGIC...');
+                var proActiveCount = 0;
+                var proExpiredCount = 0;
+                var normalCount = 0;
+                
+                // Method 1: Simple count based on is_pro only first
+                console.log('🔍 Method 1: Simple is_pro count');
+                currentMonthKeys.forEach((key, index) => {
+                    console.log(`Key ${index + 1}: ${key.key_id || key.key || key.id}`);
+                    console.log(`  is_pro: ${key.is_pro} (type: ${typeof key.is_pro})`);
+                    
+                    var isProKey = key.is_pro === true || key.is_pro === 1 || key.is_pro === "1" || key.is_pro === "true";
+                    console.log(`  isProKey result: ${isProKey}`);
+                    
+                    if (isProKey) {
+                        // Check if expired
+                        var isExpired = false;
+                        
+                        // Check different expiry indicators
+                        if (key.pro_expired === true || key.pro_expired === 1) {
+                            isExpired = true;
+                            console.log(`  Pro expired by pro_expired flag: ${key.pro_expired}`);
+                        } else if (key.pro_status === 'expired') {
+                            isExpired = true;
+                            console.log(`  Pro expired by pro_status: ${key.pro_status}`);
+                        } else if (key.pro_expires_at) {
+                            var expireDate = new Date(key.pro_expires_at);
+                            var now = new Date();
+                            isExpired = expireDate < now;
+                            console.log(`  Pro expires_at: ${key.pro_expires_at}, expired: ${isExpired}`);
+                        }
+                        
+                        if (isExpired) {
+                            proExpiredCount++;
+                            console.log(`  ✅ COUNTED AS PRO EXPIRED (total: ${proExpiredCount})`);
+                        } else {
+                            proActiveCount++;
+                            console.log(`  ✅ COUNTED AS PRO ACTIVE (total: ${proActiveCount})`);
+                        }
+                    } else {
+                        normalCount++;
+                        console.log(`  ✅ COUNTED AS NORMAL (total: ${normalCount})`);
+                    }
+                    console.log('  ----------------');
+                });
+                
+                console.log('🎯 FINAL SIMPLIFIED COUNT:');
+                console.log(`  Pro Active: ${proActiveCount}`);
+                console.log(`  Pro Expired: ${proExpiredCount}`);
+                console.log(`  Normal: ${normalCount}`);
+                console.log(`  Total: ${proActiveCount + proExpiredCount + normalCount}/${currentMonthKeys.length}`);
+                
+                console.log('Statistics calculated:', {
+                    total: currentMonthKeys.length,
+                    proActive: proActiveCount,
+                    proExpired: proExpiredCount,
+                    normal: normalCount,
+                    sum: proActiveCount + proExpiredCount + normalCount
+                });
+                
+                // Debug: Kiểm tra tổng có khớp không
+                if (proActiveCount + proExpiredCount + normalCount !== currentMonthKeys.length) {
+                    console.error('❌ MISMATCH: Total calculation error!', {
+                        expected: currentMonthKeys.length,
+                        calculated: proActiveCount + proExpiredCount + normalCount,
+                        difference: currentMonthKeys.length - (proActiveCount + proExpiredCount + normalCount)
+                    });
+                }
+                
+                document.getElementById('modalMonthSummary').textContent = 
+                    monthName + ' có tổng cộng ' + currentMonthKeys.length + ' key';
+                document.getElementById('modalProActiveCount').textContent = proActiveCount;
+                document.getElementById('modalProExpiredCount').textContent = proExpiredCount;
+                document.getElementById('modalNormalCount').textContent = normalCount;
+                
+                // Hiển thị bảng
+                filteredKeys = currentMonthKeys;
+                renderKeysTable();
+                
+                // Ẩn loading, hiển thị bảng
+                document.getElementById('modalLoading').style.display = 'none';
+                document.getElementById('keysTableContainer').style.display = 'block';
+                
+                // Hiển thị modal
+                var modal = new bootstrap.Modal(document.getElementById('monthKeysModal'));
+                modal.show();
+                
+                // Reset flag sau khi load xong
+                setTimeout(() => {
+                    isInitialLoad = false;
+                    console.log('✅ Initial load completed, badge updates now allowed');
+                }, 1000);
+                
+                // Debug: Kiểm tra badge sau khi hiển thị modal
+                setTimeout(() => {
+                    console.log('DEBUG: Final badge values:');
+                    console.log('- Pro Active:', document.getElementById('modalProActiveCount').textContent);
+                    console.log('- Pro Expired:', document.getElementById('modalProExpiredCount').textContent);
+                    console.log('- Normal:', document.getElementById('modalNormalCount').textContent);
+                }, 500);
+            })
+            .catch(error => {
+                console.error('Error fetching keys:', error);
+                
+                // Hiển thị lỗi
+                document.getElementById('modalLoading').style.display = 'none';
+                document.getElementById('keysTableContainer').style.display = 'none';
+                document.getElementById('noKeysMessage').style.display = 'block';
+                
+                // Cập nhật thông báo lỗi
+                var noKeysDiv = document.getElementById('noKeysMessage');
+                noKeysDiv.innerHTML = 
+                    '<i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>' +
+                    '<h5 class="text-warning">Lỗi tải dữ liệu</h5>' +
+                    '<p class="text-muted">Không thể tải danh sách key. Vui lòng thử lại sau.</p>';
+                
+                // Reset stats với chi tiết Pro hết hạn
+                document.getElementById('modalMonthSummary').textContent = monthName + ' - Lỗi tải dữ liệu';
+                document.getElementById('modalProActiveCount').textContent = '0';
+                document.getElementById('modalProExpiredCount').textContent = '0';
+                document.getElementById('modalNormalCount').textContent = '0';
+                document.getElementById('totalKeysCount').textContent = '0';
+                document.getElementById('displayedKeysCount').textContent = '0';
+                
+                // Vẫn hiển thị modal để user biết có lỗi
+                var modal = new bootstrap.Modal(document.getElementById('monthKeysModal'));
+                modal.show();
+            });
+    }
+
+    // Hàm lọc key
+    function filterKeys() {
+        var typeFilter = document.getElementById('keyTypeFilter').value;
+        var statusFilter = document.getElementById('keyStatusFilter').value;
+        
+        // Lọc trên client side nếu đã có dữ liệu
+        if (currentMonthKeys.length > 0) {
+            console.log('🔍 Starting filter with:', {
+                typeFilter: typeFilter,
+                statusFilter: statusFilter,
+                totalKeys: currentMonthKeys.length
+            });
+            
+            filteredKeys = currentMonthKeys.filter(function(key) {
+                var typeMatch = true;
+                
+                // Debug cho mỗi key được lọc
+                console.log('🔎 Filtering key:', key.key_id || key.key || key.id, {
+                    type: key.type,
+                    display_type: key.display_type,
+                    is_pro: key.is_pro,
+                    pro_status: key.pro_status,
+                    status: key.status
+                });
+                
+                switch(typeFilter) {
+                    case 'all':
+                        typeMatch = true;
+                        console.log('  ✅ All filter - pass');
+                        break;
+                    case 'pro':
+                        // Chỉ key Pro còn hiệu lực - KHÔNG dùng type từ backend (vì sai)
+                        var isProKey = key.is_pro === true || key.is_pro === 1 || key.is_pro === "1" || key.is_pro === "true";
+                        if (isProKey) {
+                            var isExpired = key.pro_expired === true || key.pro_expired === 1 || 
+                                          key.pro_status === 'expired' ||
+                                          (key.pro_expires_at && new Date(key.pro_expires_at) < new Date());
+                            typeMatch = !isExpired; // Chỉ Pro còn hiệu lực
+                        } else {
+                            typeMatch = false;
+                        }
+                        console.log('  ✅ Pro filter logic - isProKey:', isProKey, 'isExpired:', isExpired, 'typeMatch:', typeMatch);
+                        break;
+                    case 'pro_expired':
+                        // Chỉ key Pro đã hết hạn - KHÔNG dùng type từ backend (vì sai)
+                        var isProKey = key.is_pro === true || key.is_pro === 1 || key.is_pro === "1" || key.is_pro === "true";
+                        if (isProKey) {
+                            var isExpired = key.pro_expired === true || key.pro_expired === 1 || 
+                                          key.pro_status === 'expired' ||
+                                          (key.pro_expires_at && new Date(key.pro_expires_at) < new Date());
+                            typeMatch = isExpired; // Chỉ Pro đã hết hạn
+                        } else {
+                            typeMatch = false;
+                        }
+                        console.log('  ❌ Pro expired filter logic - isProKey:', isProKey, 'isExpired:', isExpired, 'typeMatch:', typeMatch);
+                        break;
+                    case 'normal':
+                        // Chỉ key thường - KHÔNG dùng type từ backend (vì sai)
+                        var isProKey = key.is_pro === true || key.is_pro === 1 || key.is_pro === "1" || key.is_pro === "true";
+                        typeMatch = !isProKey; // Chỉ key không phải Pro
+                        console.log('  � Normal filter logic - isProKey:', isProKey, 'typeMatch:', typeMatch);
+                        break;
+                }
+                
+                var statusMatch = statusFilter === 'all' || key.status === statusFilter;
+                console.log('  🎯 Final match:', typeMatch && statusMatch, 'typeMatch:', typeMatch, 'statusMatch:', statusMatch);
+                
+                return typeMatch && statusMatch;
+            });
+            
+            console.log('🎯 Filter result:', {
+                originalCount: currentMonthKeys.length,
+                filteredCount: filteredKeys.length,
+                typeFilter: typeFilter,
+                statusFilter: statusFilter
+            });
+            
+            // CHỈ cập nhật badge khi thực sự filter (không phải "all") VÀ không phải lần load đầu
+            // Badge đã được tính đúng trong showMonthKeys, không cần cập nhật lại
+            if (!isInitialLoad && (typeFilter !== 'all' || statusFilter !== 'all')) {
+                console.log('🔄 Updating badges for filtered view');
+                updateModalBadges(filteredKeys);
+            } else {
+                console.log('⚠️ Keeping original badge counts (filter = all or initial load)');
+            }
+            
+            renderKeysTable();
+        } else {
+            // Nếu chưa có dữ liệu, gọi lại API với filter mới
+            if (currentMonthKey) {
+                var actualMonth = getActualMonth(currentMonthKey);
+                
+                // Hiển thị loading
+                document.getElementById('modalLoading').style.display = 'block';
+                document.getElementById('keysTableContainer').style.display = 'none';
+                
+                // Gọi API với filter mới
+                fetch('/api/keys_by_month?month=' + actualMonth + '&type=' + typeFilter + '&status=' + statusFilter)
+                    .then(response => response.json())
+                    .then(data => {
+                        currentMonthKeys = data.keys || [];
+                        filteredKeys = currentMonthKeys;
+                        
+                        // Cập nhật badge theo key hiện tại (đã được filter từ API)
+                        updateModalBadges(filteredKeys);
+                        
+                        renderKeysTable();
+                        
+                        // Ẩn loading
+                        document.getElementById('modalLoading').style.display = 'none';
+                        document.getElementById('keysTableContainer').style.display = 'block';
+                    })
+                    .catch(error => {
+                        console.error('Error filtering keys:', error);
+                        document.getElementById('modalLoading').style.display = 'none';
+                        document.getElementById('noKeysMessage').style.display = 'block';
+                    });
+            }
+        }
+    }
+
+    // Hàm cập nhật badge thống kê trong modal
+    function updateModalBadges(keys) {
+        console.log('Updating modal badges for keys:', keys);
+        
+        // Tính toán số lượng key từng loại - ưu tiên display_type hoặc type từ backend
+        var proActiveCount = 0;
+        var proExpiredCount = 0;
+        var normalCount = 0;
+        
+        keys.forEach(key => {
+            // Debug mỗi key trong filter chi tiết
+            console.log('DEBUG Filter Key:', key.key_id || key.key || key.id, {
+                type: key.type,
+                display_type: key.display_type,
+                is_pro: key.is_pro,
+                pro_status: key.pro_status,
+                pro_expired: key.pro_expired,
+                pro_expires_at: key.pro_expires_at
+            });
+            
+            // Ưu tiên dùng display_type hoặc type từ backend
+            var keyType = key.display_type || key.type;
+            
+            console.log('  → Filter keyType from backend:', keyType);
+            
+            if (keyType && keyType !== 'undefined' && keyType !== null && keyType !== '' && keyType !== 'null') {
+                console.log('  → Using backend type for filter:', keyType);
+                // Dùng type từ backend
+                if (keyType === 'Pro') {
+                    proActiveCount++;
+                    console.log('  → Filter: Counted as Pro Active');
+                } else if (keyType.includes('Hết hạn') || keyType.includes('Pro (Hết hạn)')) {
+                    proExpiredCount++;
+                    console.log('  → Filter: Counted as Pro Expired');
+                } else if (keyType === 'Thường') {
+                    normalCount++;
+                    console.log('  → Filter: Counted as Normal');
+                } else {
+                    console.log('  → Unknown backend type in filter, using fallback');
+                    // Fallback nếu có type nhưng không nhận diện được
+                    var isProKey = key.is_pro === true || key.is_pro === 1 || key.is_pro === "1" || key.is_pro === "true";
+                    if (isProKey) {
+                        var isExpired = key.pro_expired === true || key.pro_expired === 1 || 
+                                      key.pro_status === 'expired' ||
+                                      (key.pro_expires_at && new Date(key.pro_expires_at) < new Date());
+                        if (isExpired) {
+                            proExpiredCount++;
+                            console.log('  → Filter Fallback: Counted as Pro Expired');
+                        } else {
+                            proActiveCount++;
+                            console.log('  → Filter Fallback: Counted as Pro Active');
+                        }
+                    } else {
+                        normalCount++;
+                        console.log('  → Filter Fallback: Counted as Normal');
+                    }
+                }
+            } else {
+                console.log('  → No backend type in filter, using fallback logic');
+                // Fallback logic nếu không có type từ backend
+                var isProKey = key.is_pro === true || key.is_pro === 1 || key.is_pro === "1" || key.is_pro === "true";
+                console.log('  → Filter is_pro check:', isProKey);
+                
+                if (isProKey) {
+                    // Kiểm tra xem Pro có hết hạn không
+                    var isExpired = key.pro_expired === true || key.pro_expired === 1 || 
+                                  key.pro_status === 'expired' ||
+                                  (key.pro_expires_at && new Date(key.pro_expires_at) < new Date());
+                    
+                    console.log('  → Filter Pro expired check:', isExpired);
+                    
+                    if (isExpired) {
+                        proExpiredCount++;
+                        console.log('  → Filter Fallback: Counted as Pro Expired');
+                    } else {
+                        proActiveCount++;
+                        console.log('  → Filter Fallback: Counted as Pro Active');
+                    }
+                } else {
+                    normalCount++;
+                    console.log('  → Filter Fallback: Counted as Normal');
+                }
+            }
+        });
+        
+        console.log('Badge statistics calculated:', {
+            total: keys.length,
+            proActive: proActiveCount,
+            proExpired: proExpiredCount,
+            normal: normalCount
+        });
+        
+        // Cập nhật badge trong modal
+        document.getElementById('modalProActiveCount').textContent = proActiveCount;
+        document.getElementById('modalProExpiredCount').textContent = proExpiredCount;
+        document.getElementById('modalNormalCount').textContent = normalCount;
+    }
+
+    // Hàm render bảng key
+    function renderKeysTable() {
+        var tbody = document.getElementById('keysTableBody');
+        var noKeysMsg = document.getElementById('noKeysMessage');
+        var totalCount = document.getElementById('totalKeysCount');
+        var displayedCount = document.getElementById('displayedKeysCount');
+        
+        // Cập nhật số lượng
+        totalCount.textContent = currentMonthKeys.length;
+        displayedCount.textContent = filteredKeys.length;
+        
+        // Kiểm tra nếu không có key
+        if (filteredKeys.length === 0) {
+            tbody.innerHTML = '';
+            noKeysMsg.style.display = 'block';
+            return;
+        }
+        
+        noKeysMsg.style.display = 'none';
+        
+        // Render từng dòng
+        var html = '';
+        filteredKeys.forEach(function(key, index) {
+            // Hiển thị loại key với trạng thái Pro chi tiết và tooltip
+            var typeClass = 'bg-info';
+            var typeText = 'Thường';
+            var tooltipClass = '';
+            
+            // Xác định loại key - ưu tiên logic từ backend trước
+            console.log('Key data:', key); // Debug log
+            console.log('Key type from backend:', key.type, 'is_pro:', key.is_pro);
+            console.log('Key expires_at:', key.expires_at, 'pro_expires_at:', key.pro_expires_at);
+            
+            // Ưu tiên dùng thông tin type từ backend (đã tính toán đúng)
+            if (key.type && key.type !== 'undefined' && key.type !== null && key.type !== 'Thường') {
+                typeText = key.type;
+                if (key.type.includes('Hết hạn')) {
+                    typeClass = 'bg-danger';
+                    tooltipClass = 'pro-expired-tooltip';
+                } else if (key.type === 'Pro') {
+                    typeClass = 'bg-warning';
+                    tooltipClass = '';
+                }
+            } else {
+                // Fallback: kiểm tra is_pro nếu backend không có type rõ ràng
+                if (key.is_pro === true || key.is_pro === 1 || key.is_pro === "1" || key.is_pro === "true") {
+                    // Đây là key Pro, kiểm tra trạng thái hết hạn
+                    if (key.pro_expired === true || key.pro_expired === 1 || 
+                        key.pro_status === 'expired' || 
+                        (key.pro_expires_at && new Date(key.pro_expires_at) < new Date())) {
+                        // Pro đã hết hạn
+                        typeClass = 'bg-danger';
+                        typeText = 'Pro (Hết hạn)';
+                        tooltipClass = 'pro-expired-tooltip';
+                    } else {
+                        // Pro còn hiệu lực
+                        typeClass = 'bg-warning';
+                        typeText = 'Pro';
+                        tooltipClass = '';
+                    }
+                } else {
+                    // Key thường
+                    typeClass = 'bg-info';
+                    typeText = 'Thường';
+                    tooltipClass = '';
+                }
+            }
+            
+            var statusClass = '';
+            var statusText = '';
+            
+            switch(key.status) {
+                case 'active':
+                    statusClass = 'bg-success';
+                    statusText = 'Hoạt động';
+                    break;
+                case 'expired':
+                    statusClass = 'bg-danger';
+                    statusText = 'Hết hạn';
+                    break;
+                case 'inactive':
+                    statusClass = 'bg-secondary';
+                    statusText = 'Chưa kích hoạt';
+                    break;
+                default:
+                    statusClass = 'bg-secondary';
+                    statusText = 'Không xác định';
+            }
+            
+            // Format ngày hết hạn key thường với nhiều trường khác nhau
+            var keyExpiredDate = 'N/A';
+            if (key.expires_at && key.expires_at !== null && key.expires_at !== 'null') {
+                keyExpiredDate = formatDate(key.expires_at);
+            } else if (key.expired_date && key.expired_date !== null && key.expired_date !== 'null') {
+                keyExpiredDate = formatDate(key.expired_date);
+            } else if (key.expiry_date && key.expiry_date !== null && key.expiry_date !== 'null') {
+                keyExpiredDate = formatDate(key.expiry_date);
+            } else if (key.expire_date && key.expire_date !== null && key.expire_date !== 'null') {
+                keyExpiredDate = formatDate(key.expire_date);
+            }
+            
+            // Format ngày hết hạn Pro và xác định màu chữ - logic cải tiến
+            var proExpiredDate = 'N/A';
+            var proExpiredClass = 'text-muted';
+            
+            // Debug chi tiết tất cả trường có thể chứa Pro expiry
+            console.log('🔍 Checking Pro expiry for key:', key.key || key.id, {
+                type: key.type,
+                is_pro: key.is_pro,
+                pro_status: key.pro_status,
+                pro_expired: key.pro_expired,
+                pro_expires_at: key.pro_expires_at,
+                pro_expiry_date: key.pro_expiry_date,
+                pro_expire_date: key.pro_expire_date,
+                pro_end_date: key.pro_end_date,
+                pro_duration: key.pro_duration,
+                all_fields: Object.keys(key).filter(k => k.toLowerCase().includes('pro'))
+            });
+            
+            // Ưu tiên sử dụng thông tin type từ backend để xác định Pro
+            var isProKey = false;
+            if (key.type && key.type !== 'undefined' && key.type !== null && key.type !== 'Thường') {
+                isProKey = (key.type === 'Pro' || key.type.includes('Pro'));
+                console.log('✅ Determined isProKey from type:', isProKey, 'type:', key.type);
+            } else {
+                // Fallback logic
+                isProKey = key.is_pro === true || key.is_pro === 1 || key.is_pro === "1" || key.is_pro === "true";
+                console.log('⚠️ Fallback isProKey from is_pro:', isProKey, 'is_pro:', key.is_pro);
+            }
+            
+            console.log('🎯 Final isProKey determination:', isProKey);
+            
+            if (isProKey) {
+                console.log('📅 Processing Pro key expiry for:', key.key || key.id);
+                
+                // Mở rộng danh sách các trường có thể chứa ngày hết hạn Pro
+                var proExpireDateValue = null;
+                var proExpireFields = [
+                    'pro_expires_at', 'pro_expiry_date', 'pro_expire_date', 
+                    'pro_end_date', 'pro_expiration_date', 'pro_expired_at',
+                    'proExpiry', 'proExpiryDate', 'pro_duration_end'
+                ];
+                
+                // Thử từng trường một cách có thứ tự
+                for (var i = 0; i < proExpireFields.length; i++) {
+                    var field = proExpireFields[i];
+                    var value = key[field];
+                    if (value && value !== null && value !== 'null' && value !== '' && value !== 'undefined') {
+                        proExpireDateValue = value;
+                        console.log('✅ Found Pro expiry in field:', field, 'value:', proExpireDateValue);
+                        break;
+                    }
+                }
+                
+                // Nếu vẫn không tìm thấy, tìm trong tất cả các trường dynamic
+                if (!proExpireDateValue) {
+                    console.log('🔄 Searching in all fields containing "pro"...');
+                    for (var keyField in key) {
+                        if (keyField.toLowerCase().includes('pro') && 
+                            (keyField.toLowerCase().includes('expir') || 
+                             keyField.toLowerCase().includes('end') || 
+                             keyField.toLowerCase().includes('date')) &&
+                            key[keyField] && key[keyField] !== null && key[keyField] !== 'null' && 
+                            key[keyField] !== '' && key[keyField] !== 'undefined') {
+                            proExpireDateValue = key[keyField];
+                            console.log('✅ Found Pro expiry in dynamic field:', keyField, 'value:', proExpireDateValue);
+                            break;
+                        }
+                    }
+                }
+                
+                // Xử lý kết quả tìm được
+                if (proExpireDateValue) {
+                    proExpiredDate = formatDate(proExpireDateValue);
+                    // Kiểm tra xem Pro đã hết hạn chưa
+                    try {
+                        var proExpiredDateObj = new Date(proExpireDateValue);
+                        var now = new Date();
+                        if (proExpiredDateObj < now) {
+                            proExpiredClass = 'text-danger fw-bold pro-expired-date';
+                            console.log('🔴 Pro expired - setting red color');
+                        } else {
+                            proExpiredClass = 'text-success fw-bold';
+                            console.log('🟢 Pro active - setting green color');
+                        }
+                    } catch (e) {
+                        console.warn('⚠️ Error parsing Pro expiry date:', e);
+                        proExpiredClass = 'text-warning fw-bold';
+                        console.log('🟡 Pro date parse error - setting warning color');
+                    }
+                } else {
+                    // Không tìm thấy ngày hết hạn, kiểm tra trạng thái từ backend
+                    if (key.pro_expired === true || key.pro_expired === 1 || key.pro_status === 'expired' || 
+                        (key.type && key.type.includes('Hết hạn'))) {
+                        proExpiredDate = 'Đã hết hạn';
+                        proExpiredClass = 'text-danger fw-bold pro-expired-date';
+                        console.log('🔴 Pro expired by status - setting "Đã hết hạn"');
+                    } else {
+                        // Pro vĩnh viễn hoặc không xác định được ngày hết hạn
+                        proExpiredDate = 'Vĩnh viễn';
+                        proExpiredClass = 'text-success fw-bold';
+                        console.log('🟢 Pro permanent - setting "Vĩnh viễn"');
+                    }
+                }
+            } else {
+                proExpiredDate = '-';
+                proExpiredClass = 'text-muted';
+                console.log('➖ Not a Pro key - setting "-"');
+            }
+            
+            console.log('🎨 Final Pro expiry result:', {
+                proExpiredDate: proExpiredDate,
+                proExpiredClass: proExpiredClass,
+                keyId: key.key || key.id
+            });
+            
+            html += '<tr>' +
+                '<td>' + (index + 1) + '</td>' +
+                '<td>' +
+                    '<div><code class="text-primary">' + (key.key || key.id) + '</code></div>' +
+                    '<small class="text-muted">' + (key.customer_name || 'N/A') + '</small>' +
+                '</td>' +
+                '<td><span class="badge ' + typeClass + ' ' + tooltipClass + '">' + typeText + '</span></td>' +
+                '<td><span class="badge ' + statusClass + '">' + statusText + '</span></td>' +
+                '<td><small>' + (key.created_date || formatDate(key.created_at)) + '</small></td>' +
+                '<td><small>' + keyExpiredDate + '</small></td>' +
+                '<td><small class="' + proExpiredClass + '">' + proExpiredDate + '</small></td>' +
+                '<td>' +
+                    '<button class="btn btn-sm btn-outline-primary" onclick="viewKeyDetails(\'' + (key.key || key.id) + '\')" title="Xem chi tiết">' +
+                        '<i class="fas fa-eye"></i>' +
+                    '</button>' +
+                '</td>' +
+                '</tr>';
+        });
+        
+        console.log('Generated HTML for table:', html);
+        tbody.innerHTML = html;
+        
+        // Thêm animation cho các dòng
+        var rows = tbody.querySelectorAll('tr');
+        rows.forEach(function(row, index) {
+            row.style.opacity = '0';
+            row.style.transform = 'translateY(20px)';
+            setTimeout(function() {
+                row.style.transition = 'all 0.3s ease';
+                row.style.opacity = '1';
+                row.style.transform = 'translateY(0)';
+            }, index * 50);
+        });
+    }
+
+    // Hàm format ngày với xử lý edge cases
+    function formatDate(dateString) {
+        if (!dateString || dateString === 'null' || dateString === 'undefined') {
+            return 'N/A';
+        }
+        
+        try {
+            var date = new Date(dateString);
+            
+            // Kiểm tra nếu ngày không hợp lệ
+            if (isNaN(date.getTime())) {
+                return 'N/A';
+            }
+            
+            return date.toLocaleDateString('vi-VN', {
+                day: '2-digit',
+                month: '2-digit', 
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        } catch (error) {
+            console.error('Error formatting date:', dateString, error);
+            return 'N/A';
+        }
+    }
+
+    // Hàm xuất Excel với API backend
+    function exportKeys() {
+        if (filteredKeys.length === 0) {
+            alert('Không có dữ liệu để xuất!');
+            return;
+        }
+        
+        // Hiển thị loading
+        var loadingToast = document.createElement('div');
+        loadingToast.className = 'toast-container position-fixed top-0 end-0 p-3';
+        loadingToast.innerHTML = '<div class="toast show" role="alert">' +
+            '<div class="toast-header bg-primary text-white">' +
+            '<div class="spinner-border spinner-border-sm me-2" role="status"></div>' +
+            '<strong class="me-auto">Đang xuất Excel...</strong>' +
+            '</div>' +
+            '<div class="toast-body">' +
+            'Vui lòng chờ trong giây lát...' +
+            '</div>' +
+            '</div>';
+        document.body.appendChild(loadingToast);
+        
+        // Lấy tham số hiện tại
+        var currentMonth = getActualMonth(currentMonthKey);
+        var typeFilter = document.getElementById('keyTypeFilter').value;
+        var statusFilter = document.getElementById('keyStatusFilter').value;
+        
+        // Gọi API để xuất Excel
+        var url = '/api/export_keys_excel?month=' + currentMonth + 
+                  '&type=' + typeFilter + 
+                  '&status=' + statusFilter;
+        
+        // Tạo link download và click
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = ''; // Filename sẽ được set từ server
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        // Ẩn loading và hiển thị thành công
+        setTimeout(function() {
+            if (loadingToast.parentNode) {
+                loadingToast.remove();
+            }
+            
+            // Tính toán thống kê để hiển thị
+            var proActiveCount = filteredKeys.filter(key => {
+                var isProKey = key.is_pro === true || key.is_pro === 1 || key.is_pro === "1" || key.is_pro === "true";
+                if (!isProKey) return false;
+                
+                var isExpired = key.pro_expired === true || key.pro_expired === 1 || 
+                              key.pro_status === 'expired' ||
+                              (key.pro_expires_at && new Date(key.pro_expires_at) < new Date());
+                return !isExpired;
+            }).length;
+            
+            var proExpiredCount = filteredKeys.filter(key => {
+                var isProKey = key.is_pro === true || key.is_pro === 1 || key.is_pro === "1" || key.is_pro === "true";
+                if (!isProKey) return false;
+                
+                var isExpired = key.pro_expired === true || key.pro_expired === 1 || 
+                              key.pro_status === 'expired' ||
+                              (key.pro_expires_at && new Date(key.pro_expires_at) < new Date());
+                return isExpired;
+            }).length;
+            
+            var normalCount = filteredKeys.filter(key => {
+                var isProKey = key.is_pro === true || key.is_pro === 1 || key.is_pro === "1" || key.is_pro === "true";
+                return !isProKey;
+            }).length;
+            
+            // Hiển thị thông báo thành công
+            var successToast = document.createElement('div');
+            successToast.className = 'toast-container position-fixed top-0 end-0 p-3';
+            successToast.innerHTML = '<div class="toast show" role="alert">' +
+                '<div class="toast-header bg-success text-white">' +
+                '<i class="fas fa-file-excel me-2"></i>' +
+                '<strong class="me-auto">Xuất Excel thành công</strong>' +
+                '<button type="button" class="btn-close btn-close-white" onclick="this.closest(\'.toast-container\').remove()"></button>' +
+                '</div>' +
+                '<div class="toast-body">' +
+                '<div class="mb-2"><strong>📊 Đã xuất ' + filteredKeys.length + ' key</strong></div>' +
+                '<div class="row text-center mb-2">' +
+                    '<div class="col-4"><small class="text-success"><strong>' + proActiveCount + '</strong><br>Pro hiệu lực</small></div>' +
+                    '<div class="col-4"><small class="text-danger"><strong>' + proExpiredCount + '</strong><br>Pro hết hạn</small></div>' +
+                    '<div class="col-4"><small class="text-info"><strong>' + normalCount + '</strong><br>Key thường</small></div>' +
+                '</div>' +
+                '<small class="text-muted d-block">📁 File Excel đã được tải xuống</small>' +
+                '<small class="text-muted">🕒 ' + new Date().toLocaleTimeString('vi-VN') + '</small>' +
+                '</div>' +
+                '</div>';
+            document.body.appendChild(successToast);
+            
+            // Tự động ẩn toast thành công sau 5 giây
+            setTimeout(function() {
+                if (successToast.parentNode) {
+                    successToast.remove();
+                }
+            }, 5000);
+            
+        }, 1000); // Delay 1 giây để có cảm giác loading
+    }
+
+    // Hàm xem chi tiết key
+    function viewKeyDetails(keyCode) {
+        var key = filteredKeys.find(k => (k.key || k.id) === keyCode);
+        if (!key) {
+            alert('Không tìm thấy thông tin key!');
+            return;
+        }
+        
+        // Tạo modal chi tiết
+        var detailHtml = '<div class="modal fade" id="keyDetailModal" tabindex="-1">' +
+            '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                    '<div class="modal-header bg-info text-white">' +
+                        '<h5 class="modal-title">' +
+                            '<i class="fas fa-key me-2"></i>Chi tiết Key: ' + keyCode +
+                        '</h5>' +
+                        '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                    '</div>' +
+                    '<div class="modal-body">' +
+                        '<div class="row">' +
+                            '<div class="col-md-6">' +
+                                '<h6 class="text-primary mb-3"><i class="fas fa-info-circle me-2"></i>Thông tin cơ bản</h6>' +
+                                '<table class="table table-borderless table-sm">' +
+                                    '<tr><td class="fw-bold">Mã key:</td><td><code>' + keyCode + '</code></td></tr>' +
+                                    '<tr><td class="fw-bold">Khách hàng:</td><td>' + (key.customer_name || 'N/A') + '</td></tr>' +
+                                    '<tr><td class="fw-bold">Loại phần mềm:</td><td>' + (key.software_type || 'N/A') + '</td></tr>' +
+                                    '<tr><td class="fw-bold">Ngày tạo:</td><td>' + (key.created_date || formatDate(key.created_at)) + '</td></tr>' +
+                                '</table>' +
+                            '</div>' +
+                            '<div class="col-md-6">' +
+                                '<h6 class="text-success mb-3"><i class="fas fa-crown me-2"></i>Thông tin Pro</h6>' +
+                                '<table class="table table-borderless table-sm">' +
+                                    '<tr><td class="fw-bold">Loại key:</td><td>' + (key.type || (key.is_pro ? 'Pro' : 'Thường')) + '</td></tr>' +
+                                    '<tr><td class="fw-bold">Trạng thái Pro:</td><td>' + 
+                                        (key.is_pro ? 
+                                            (key.pro_expired || key.pro_status === 'expired' ? 
+                                                '<span class="text-danger">Hết hạn</span>' : 
+                                                '<span class="text-success">Còn hiệu lực</span>'
+                                            ) : 
+                                            '<span class="text-muted">Không có</span>'
+                                        ) + 
+                                    '</td></tr>' +
+                                    '<tr><td class="fw-bold">Hạn Pro:</td><td>' + 
+                                        (key.is_pro ? 
+                                            (key.pro_expires_at ? 
+                                                formatDate(key.pro_expires_at) : 
+                                                'Vĩnh viễn'
+                                            ) : 
+                                            'N/A'
+                                        ) + 
+                                    '</td></tr>' +
+                                    '<tr><td class="fw-bold">Hạn key:</td><td>' + 
+                                        (key.expires_at ? formatDate(key.expires_at) : 'N/A')
+                                    '</td></tr>' +
+                                '</table>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="modal-footer">' +
+                        '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+        '</div>';
+        
+        // Xóa modal cũ nếu có
+        var existingModal = document.getElementById('keyDetailModal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+        
+        // Thêm modal vào DOM và hiển thị
+        document.body.insertAdjacentHTML('beforeend', detailHtml);
+        var modal = new bootstrap.Modal(document.getElementById('keyDetailModal'));
+        modal.show();
+        
+        // Tự động xóa modal sau khi đóng
+        document.getElementById('keyDetailModal').addEventListener('hidden.bs.modal', function() {
+            this.remove();
+        });
+    }
+</script>
+{% endblock %}

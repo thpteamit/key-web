@@ -1,0 +1,477 @@
+{% extends "base.html" %}
+
+{% block title %}Chỉnh sửa Key - THP KEY Management{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <h4>Chỉnh sửa Key</h4>
+                
+                {% if session.role == 'admin' and key.owner_username %}
+                <div class="alert alert-info" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Quyền Admin:</strong> Bạn đang chỉnh sửa key của user <strong>{{ key.owner_username }}</strong>
+                </div>
+                {% endif %}
+                
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="customer_name" class="form-label">Tên khách hàng</label>
+                                <input type="text" class="form-control" id="customer_name" name="customer_name" 
+                                       value="{{ key.customer_name or '' }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="software_type" class="form-label">Phần mềm</label>
+                                <select class="form-select" id="software_type" name="software_type" required>
+                                    <option value="">Chọn loại phần mềm</option>
+                                    <option value="Cubase PR" {% if key.software_type == 'Cubase PR' %}selected{% endif %}>Cubase PR</option>
+                                    <option value="Cubase MacOS" {% if key.software_type == 'Cubase MacOS' %}selected{% endif %}>Cubase MacOS</option>
+                                    <option value="Studio One Pro" {% if key.software_type == 'Studio One Pro' %}selected{% endif %}>Studio One Pro</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="duration" class="form-label">Thời hạn</label>
+                                <select class="form-select" id="duration" name="duration" required>
+                                    <option value="">-- Chọn thời hạn --</option>
+                                    <option value="7 ngày" {% if key.duration == '7 ngày' %}selected{% endif %}>7 ngày</option>
+                                    <option value="1 tháng" {% if key.duration == '1 tháng' %}selected{% endif %}>1 tháng</option>
+                                    <option value="3 tháng" {% if key.duration == '3 tháng' %}selected{% endif %}>3 tháng</option>
+                                    <option value="6 tháng" {% if key.duration == '6 tháng' %}selected{% endif %}>6 tháng</option>
+                                    <option value="1 năm" {% if key.duration == '1 năm' %}selected{% endif %}>1 năm</option>
+                                    <option value="Vĩnh viễn" {% if key.duration == 'Vĩnh viễn' %}selected{% endif %}>Vĩnh viễn</option>
+                                </select>
+                                {% if key.duration and key.duration not in ['7 ngày', '1 tháng', '3 tháng', '6 tháng', '1 năm', 'Vĩnh viễn'] %}
+                                    <div class="form-text">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        <strong>Thời hạn hiện tại:</strong> <span class="text-primary">{{ key.duration }}</span>
+                                        <br><small class="text-muted">Thời hạn này không có trong danh sách tiêu chuẩn</small>
+                                    </div>
+                                {% else %}
+                                    <div class="form-text">
+                                        <i class="fas fa-clock me-1"></i>
+                                        <small class="text-muted">
+                                            Chọn thời hạn sẽ tự động tính ngày hết hạn bên phải
+                                        </small>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="expiry_date" class="form-label">Ngày hết hạn Key</label>
+                                <input type="date" class="form-control" id="expiry_date" name="expiry_date" 
+                                       value="{{ key.expiry_date or key.expiration_date or key.expires_at or '' }}">
+                                <div class="form-text">
+                                    <i class="fas fa-calendar-alt me-1"></i>
+                                    {% set current_expiry = key.expiry_date or key.expiration_date or key.expires_at %}
+                                    {% if current_expiry %}
+                                        <strong>Ngày hết hạn hiện tại:</strong> 
+                                        <span class="text-primary">{{ current_expiry }}</span>
+                                        {% if key.status == 'expired' %}
+                                            <span class="badge bg-danger ms-2">Đã hết hạn</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-warning">Chưa có ngày hết hạn được thiết lập</span>
+                                    {% endif %}
+                                    <br><small class="text-muted">
+                                        <i class="fas fa-magic me-1"></i>
+                                        Mẹo: Thay đổi thời hạn bên trái sẽ tự động tính ngày hết hạn
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="status" class="form-label">Trạng thái</label>
+                                <select class="form-select" id="status" name="status">
+                                    <option value="activated" {% if key.status == 'activated' %}selected{% endif %}>Đã kích hoạt</option>
+                                    <option value="inactive" {% if key.status == 'inactive' %}selected{% endif %}>Chưa kích hoạt</option>
+                                    <option value="expired" {% if key.status == 'expired' %}selected{% endif %}>Hết hạn</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="key" class="form-label">Key</label>
+                                <input type="text" class="form-control" id="key" name="key" value="{{ key.key or '' }}" readonly>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tính năng Pro -->
+                    <div class="card border-warning mb-3">
+                        <div class="card-header bg-warning bg-opacity-10">
+                            <h6 class="mb-0">
+                                Tính năng Pro
+                                {% if key.is_pro %}
+                                    {% if key.pro_status == 'expired' %}
+                                        <span class="badge bg-danger ms-2">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>Hết hạn
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-success ms-2">
+                                            <i class="fas fa-check me-1"></i>Đang hoạt động
+                                        </span>
+                                    {% endif %}
+                                {% endif %}
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            {% if key.is_pro and key.pro_expires_at %}
+                            <div class="alert alert-info mb-3">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>Thông tin Pro hiện tại:</strong><br>
+                                Thời hạn: {{ key.pro_duration or 'N/A' }}<br>
+                                Ngày hết hạn: {{ key.pro_expires_at }}<br>
+                                Trạng thái: 
+                                {% if key.pro_status == 'expired' %}
+                                    <span class="text-danger fw-bold">Đã hết hạn</span>
+                                {% else %}
+                                    <span class="text-success fw-bold">Đang hoạt động</span>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            
+                            <div class="row">
+                                <div class="col-md-12 mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="update_pro" name="update_pro">
+                                        <label class="form-check-label" for="update_pro">
+                                            <strong>Thay đổi cài đặt Pro</strong>
+                                        </label>
+                                        <div class="form-text">
+                                            <i class="fas fa-exclamation-triangle me-1 text-warning"></i>
+                                            <strong>Chú ý:</strong> Chỉ tick vào đây nếu bạn muốn thay đổi cài đặt Pro. 
+                                            Nếu không tick, tất cả thông tin Pro sẽ được giữ nguyên.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="is_pro" name="is_pro" 
+                                               {% if key.is_pro %}checked{% endif %} disabled>
+                                        <label class="form-check-label" for="is_pro">
+                                            <strong>Kích hoạt tính năng Pro</strong>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <select class="form-select" id="pro_duration" name="pro_duration" disabled>
+                                        <option value="">-- Chọn thời hạn Pro --</option>
+                                        <option value="7 ngày" {% if key.pro_duration == '7 ngày' %}selected{% endif %}>7 ngày</option>
+                                        <option value="1 tháng" {% if key.pro_duration == '1 tháng' %}selected{% endif %}>1 tháng</option>
+                                        <option value="3 tháng" {% if key.pro_duration == '3 tháng' %}selected{% endif %}>3 tháng</option>
+                                        <option value="6 tháng" {% if key.pro_duration == '6 tháng' %}selected{% endif %}>6 tháng</option>
+                                        <option value="1 năm" {% if key.pro_duration == '1 năm' %}selected{% endif %}>1 năm</option>
+                                        <option value="Vĩnh viễn" {% if key.pro_duration == 'Vĩnh viễn' %}selected{% endif %}>Vĩnh viễn</option>
+                                        <option value="Tùy chỉnh" {% if key.pro_duration == 'Tùy chỉnh' %}selected{% endif %}>Tùy chỉnh</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <!-- Custom Pro Date -->
+                            <div class="row mt-3" id="pro_custom_date_container" style="display: none;">
+                                <div class="col-md-6">
+                                    <label for="pro_expires_date" class="form-label">Ngày hết hạn Pro</label>
+                                    <input type="date" class="form-control" id="pro_expires_date" name="pro_expires_date" 
+                                           value="{{ key.pro_expires_at.split(' ')[0] if key.pro_expires_at and ' ' in key.pro_expires_at else '' }}" disabled>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="pro_expires_time" class="form-label">Thời gian hết hạn Pro</label>
+                                    <input type="time" class="form-control" id="pro_expires_time" name="pro_expires_time" 
+                                           value="{{ key.pro_expires_at.split(' ')[1][:5] if key.pro_expires_at and ' ' in key.pro_expires_at else '23:59' }}" disabled>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const updateProCheckbox = document.getElementById('update_pro');
+    const proCheckbox = document.getElementById('is_pro');
+    const proDurationSelect = document.getElementById('pro_duration');
+    const proCustomDateContainer = document.getElementById('pro_custom_date_container');
+    const proExpiresDate = document.getElementById('pro_expires_date');
+    const proExpiresTime = document.getElementById('pro_expires_time');
+    
+    // Duration and expiry date controls
+    const durationSelect = document.getElementById('duration');
+    const expiryDateInput = document.getElementById('expiry_date');
+    
+    // Function to calculate expiry date based on duration
+    function calculateExpiryDate(duration) {
+        const now = new Date();
+        let expiryDate = new Date(now);
+        
+        switch(duration) {
+            case '7 ngày':
+                expiryDate.setDate(now.getDate() + 3);
+                break;
+            case '1 tháng':
+                expiryDate.setMonth(now.getMonth() + 1);
+                break;
+            case '3 tháng':
+                expiryDate.setMonth(now.getMonth() + 3);
+                break;
+            case '6 tháng':
+                expiryDate.setMonth(now.getMonth() + 6);
+                break;
+            case '1 năm':
+                expiryDate.setFullYear(now.getFullYear() + 1);
+                break;
+            case 'Vĩnh viễn':
+                // Vĩnh viễn = 50 năm từ bây giờ
+                expiryDate.setFullYear(now.getFullYear() + 50);
+                break;
+            default:
+                return null;
+        }
+        
+        // Format date as YYYY-MM-DD for input[type="date"]
+        return expiryDate.toISOString().split('T')[0];
+    }
+    
+    // Handle duration change
+    durationSelect.addEventListener('change', function() {
+        if (this.value) {
+            const calculatedDate = calculateExpiryDate(this.value);
+            if (calculatedDate) {
+                // Add highlight animation to duration select
+                this.classList.add('duration-change-highlight');
+                setTimeout(() => {
+                    this.classList.remove('duration-change-highlight');
+                }, 500);
+                
+                // Update expiry date with animation
+                expiryDateInput.style.transition = 'all 0.3s ease';
+                expiryDateInput.style.transform = 'scale(1.05)';
+                expiryDateInput.value = calculatedDate;
+                
+                setTimeout(() => {
+                    expiryDateInput.style.transform = 'scale(1)';
+                }, 300);
+                
+                // Show notification
+                showDateCalculationNotification(this.value, calculatedDate);
+            }
+        }
+    });
+    
+    // Function to show notification about auto-calculated date
+    function showDateCalculationNotification(duration, calculatedDate) {
+        // Remove existing notification if any
+        const existingNotification = document.querySelector('.auto-date-notification');
+        if (existingNotification) {
+            existingNotification.remove();
+        }
+        
+        // Create notification
+        const notification = document.createElement('div');
+        notification.className = 'alert alert-success auto-date-notification mt-2';
+        notification.innerHTML = `
+            <i class="fas fa-magic me-2"></i>
+            <strong>Tự động tính toán:</strong> Ngày hết hạn đã được tự động cập nhật thành <strong>${calculatedDate}</strong> 
+            dựa trên thời hạn <strong>${duration}</strong>
+            <button type="button" class="btn-close btn-sm ms-2" onclick="this.parentElement.remove()"></button>
+        `;
+        
+        // Insert after expiry date field
+        expiryDateInput.parentNode.appendChild(notification);
+        
+        // Auto remove after 5 seconds
+        setTimeout(() => {
+            if (notification && notification.parentNode) {
+                notification.style.transition = 'opacity 0.5s ease-out';
+                notification.style.opacity = '0';
+                setTimeout(() => {
+                    if (notification && notification.parentNode) {
+                        notification.remove();
+                    }
+                }, 500);
+            }
+        }, 5000);
+    }
+    
+    function toggleProFields() {
+        const isUpdateProChecked = updateProCheckbox.checked;
+        
+        // Enable/disable Pro fields based on update_pro checkbox
+        proCheckbox.disabled = !isUpdateProChecked;
+        proDurationSelect.disabled = !isUpdateProChecked || !proCheckbox.checked;
+        
+        if (proExpiresDate) proExpiresDate.disabled = !isUpdateProChecked || !proCheckbox.checked;
+        if (proExpiresTime) proExpiresTime.disabled = !isUpdateProChecked || !proCheckbox.checked;
+        
+        // Hide custom date container if not updating pro
+        if (!isUpdateProChecked) {
+            proCustomDateContainer.style.display = 'none';
+        } else {
+            toggleProCustomDate();
+        }
+    }
+    
+    function toggleProCustomDate() {
+        if (proDurationSelect.value === 'Tùy chỉnh' && updateProCheckbox.checked && proCheckbox.checked) {
+            proCustomDateContainer.style.display = 'block';
+        } else {
+            proCustomDateContainer.style.display = 'none';
+        }
+    }
+    
+    // Event listeners for Pro
+    updateProCheckbox.addEventListener('change', function() {
+        toggleProFields();
+    });
+    
+    proCheckbox.addEventListener('change', function() {
+        toggleProFields();
+    });
+    
+    proDurationSelect.addEventListener('change', function() {
+        toggleProCustomDate();
+        
+        // Auto calculate Pro expiry date if not custom
+        if (this.value && this.value !== 'Tùy chỉnh' && this.value !== '' && updateProCheckbox.checked && proCheckbox.checked) {
+            const calculatedProDate = calculateExpiryDate(this.value);
+            if (calculatedProDate && proExpiresDate) {
+                proExpiresDate.value = calculatedProDate;
+                
+                // Show mini notification for Pro date calculation
+                const notification = document.createElement('small');
+                notification.className = 'text-success d-block mt-1';
+                notification.innerHTML = `<i class="fas fa-check me-1"></i>Ngày hết hạn Pro: ${calculatedProDate}`;
+                
+                // Remove existing notification
+                const existingNotification = proExpiresDate.parentNode.querySelector('.text-success');
+                if (existingNotification) {
+                    existingNotification.remove();
+                }
+                
+                proExpiresDate.parentNode.appendChild(notification);
+                
+                setTimeout(() => {
+                    if (notification && notification.parentNode) {
+                        notification.remove();
+                    }
+                }, 3000);
+            }
+        }
+    });
+    
+    // Initialize on page load
+    toggleProFields();
+    
+    // Show a warning when user tries to change Pro settings
+    updateProCheckbox.addEventListener('change', function() {
+        if (this.checked) {
+            // Show a confirmation dialog
+            const confirmed = confirm('Bạn có chắc chắn muốn thay đổi cài đặt Pro? Điều này sẽ ghi đè các thiết lập hiện tại.');
+            if (!confirmed) {
+                this.checked = false;
+                toggleProFields();
+            }
+        }
+    });
+    
+    // Form submission validation and processing
+    document.querySelector('form').addEventListener('submit', function(e) {
+        // Handle Pro update
+        if (updateProCheckbox.checked) {
+            // Enable disabled fields before submit để giá trị được gửi
+            const isProCheckbox = document.getElementById('is_pro');
+            const proDurationSelect = document.getElementById('pro_duration');
+            const proExpiresDate = document.getElementById('pro_expires_date');
+            const proExpiresTime = document.getElementById('pro_expires_time');
+            
+            if (isProCheckbox) {
+                isProCheckbox.disabled = false;
+            }
+            if (proDurationSelect) {
+                proDurationSelect.disabled = false;
+            }
+            if (proExpiresDate) {
+                proExpiresDate.disabled = false;
+            }
+            if (proExpiresTime) {
+                proExpiresTime.disabled = false;
+            }
+            
+            // Add hidden field to indicate pro should be updated
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'should_update_pro';
+            hiddenInput.value = 'true';
+            this.appendChild(hiddenInput);
+        }
+    });
+});
+</script>
+{% endblock %}
+
+{% block styles %}
+<style>
+    .auto-date-notification {
+        font-size: 0.9em;
+        border-left: 4px solid #28a745;
+        animation: slideInRight 0.5s ease-out;
+        position: relative;
+    }
+    
+    .auto-date-notification .btn-close {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        font-size: 0.7em;
+    }
+    
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    
+    .duration-change-highlight {
+        animation: highlightGlow 0.5s ease-in-out;
+    }
+    
+    @keyframes highlightGlow {
+        0%, 100% {
+            box-shadow: 0 0 5px rgba(40, 167, 69, 0.3);
+        }
+        50% {
+            box-shadow: 0 0 20px rgba(40, 167, 69, 0.8);
+        }
+    }
+</style>
+{% endblock %}

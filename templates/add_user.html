@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Thêm User - THP KEY Management{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-user-plus me-2"></i>Thêm người dùng mới
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="addUserForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">
+                                    <i class="fas fa-user me-2"></i>Tên đăng nhập
+                                </label>
+                                <input type="text" class="form-control" id="username" name="username" required>
+                                <div class="form-text">Tên đăng nhập phải là duy nhất</div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="password" class="form-label">
+                                    <i class="fas fa-lock me-2"></i>Mật khẩu
+                                </label>
+                                <input type="password" class="form-control" id="password" name="password" required>
+                                <div class="form-text">Mật khẩu tối thiểu 6 ký tự</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="role" class="form-label">
+                                    <i class="fas fa-user-tag me-2"></i>Vai trò
+                                </label>
+                                <select class="form-select" id="role" name="role" required>
+                                    <option value="">Chọn vai trò</option>
+                                    <option value="ktv">User</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="points" class="form-label">
+                                    <i class="fas fa-coins me-2"></i>Points
+                                </label>
+                                <input type="number" class="form-control" id="points" name="points" value="0" min="0">
+                                <div class="form-text">Số points ban đầu cho người dùng</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Lưu ý:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Admin có thể tạo key không giới hạn points</li>
+                            <li>User thường cần points để tạo key</li>
+                            <li>Points sẽ được trừ khi tạo key (trừ admin)</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('users') }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Quay lại
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Thêm người dùng
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Xử lý form validation
+    document.getElementById('addUserForm').addEventListener('submit', function(e) {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        const role = document.getElementById('role').value;
+        
+        // Kiểm tra tên đăng nhập
+        if (username.length < 3) {
+            e.preventDefault();
+            alert('Tên đăng nhập phải có ít nhất 3 ký tự!');
+            return;
+        }
+        
+        // Kiểm tra mật khẩu
+        if (password.length < 6) {
+            e.preventDefault();
+            alert('Mật khẩu phải có ít nhất 6 ký tự!');
+            return;
+        }
+        
+        // Kiểm tra vai trò
+        if (!role) {
+            e.preventDefault();
+            alert('Vui lòng chọn vai trò!');
+            return;
+        }
+    });
+    
+    // Tự động focus vào username
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('username').focus();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}Chỉnh sửa User - THP KEY Management{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-edit me-2"></i>Chỉnh sửa người dùng: {{ user.username }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="editUserForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">
+                                    <i class="fas fa-user me-2"></i>Tên đăng nhập
+                                </label>
+                                <input type="text" class="form-control" id="username" name="username" value="{{ user.username }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="password" class="form-label">
+                                    <i class="fas fa-lock me-2"></i>Mật khẩu mới
+                                </label>
+                                <input type="password" class="form-control" id="password" name="password" placeholder="Để trống nếu không đổi">
+                                <div class="form-text">Để trống nếu không muốn thay đổi mật khẩu</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="role" class="form-label">
+                                    <i class="fas fa-user-tag me-2"></i>Vai trò
+                                </label>
+                                <select class="form-select" id="role" name="role" required>
+                                    <option value="ktv" {{ 'selected' if user.role == 'ktv' else '' }}>User</option>
+                                    <option value="admin" {{ 'selected' if user.role == 'admin' else '' }}>Admin</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="points" class="form-label">
+                                    <i class="fas fa-coins me-2"></i>Points
+                                </label>
+                                <input type="number" class="form-control" id="points" name="points" value="{{ user.points|default(0) }}" min="0">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Thông tin hiện tại -->
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Thông tin hiện tại:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Ngày tạo: {{ user.created_date|default('N/A') }}</li>
+                            <li>Người tạo: {{ user.created_by|default('N/A') }}</li>
+                            <li>Vai trò: {{ 'Admin' if user.role == 'admin' else 'User' }}</li>
+                            <li>Points: {{ user.points|default(0) }}</li>
+                        </ul>
+                    </div>
+                    
+                    {% if user_id == session.user_id %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Cảnh báo:</strong> Bạn đang chỉnh sửa chính tài khoản của mình!
+                    </div>
+                    {% endif %}
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('users') }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Quay lại
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Lưu thay đổi
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Phần hiển thị Keys của user -->
+        <div class="card mt-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-key me-2"></i>Keys đã tạo bởi {{ user.username }}
+                </h5>
+                <span class="badge bg-primary">{{ user_keys|length if user_keys else 0 }} key(s)</span>
+            </div>
+            <div class="card-body">
+                {% if user_keys %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover table-sm">
+                        <thead>
+                            <tr>
+                                <th>Tên khách hàng</th>
+                                <th>Phần mềm</th>
+                                <th class="d-none-mobile">Serial Main</th>
+                                <th>Trạng thái</th>
+                                <th>Key</th>
+                                <th class="d-none-mobile">Ngày tạo</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for key in user_keys %}
+                            <tr>
+                                <td>{{ key.customer_name or 'N/A' }}</td>
+                                <td>{{ key.software_type or 'N/A' }}</td>
+                                <td class="d-none-mobile">
+                                    {% if key.machine_info and key.machine_info.serial_main %}
+                                        <small>{{ key.machine_info.serial_main[:10] }}...</small>
+                                    {% elif key.hardware_info and key.hardware_info.serial_main %}
+                                        <small>{{ key.hardware_info.serial_main[:10] }}...</small>
+                                    {% else %}
+                                        <small>N/A</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if key.status == 'active' %}
+                                        <span class="badge bg-success">Hoạt động</span>
+                                    {% elif key.status == 'expired' %}
+                                        <span class="badge bg-danger">Hết hạn</span>
+                                    {% elif key.is_activated %}
+                                        <span class="badge bg-success">Đã kích hoạt</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">Chưa kích hoạt</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <code class="text-primary">{{ key.key[:8] if key.key else 'N/A' }}...</code>
+                                    {% if key.key %}
+                                    <button class="btn btn-sm btn-outline-primary ms-1" onclick="copyToClipboard('{{ key.key }}')" title="Copy key">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                    {% endif %}
+                                </td>
+                                <td class="d-none-mobile"><small>{{ key.created_at or key.created_date or 'N/A' }}</small></td>
+                                <td>
+                                    <div class="btn-group d-none d-md-block" role="group">
+                                        <a href="{{ url_for('edit_key', key_id=key.id, from_user=user.username, source='edit_user') }}" class="btn btn-sm btn-outline-primary" title="Sửa key">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        {% if session.role == 'admin' %}
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteKeyAdmin('{{ key.id }}', '{{ key.key }}')" title="Xóa key">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                        {% else %}
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteKey('{{ key.id }}', '{{ key.key }}')" title="Xóa key">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                    <!-- Mobile layout -->
+                                    <div class="d-block d-md-none d-grid-mobile">
+                                        <a href="{{ url_for('edit_key', key_id=key.id, from_user=user.username, source='edit_user') }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-edit me-1"></i>Sửa
+                                        </a>
+                                        {% if session.role == 'admin' %}
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteKeyAdmin('{{ key.id }}', '{{ key.key }}')">
+                                            <i class="fas fa-trash me-1"></i>Xóa
+                                        </button>
+                                        {% else %}
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteKey('{{ key.id }}', '{{ key.key }}')">
+                                            <i class="fas fa-trash me-1"></i>Xóa
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-info-circle fa-2x mb-3"></i>
+                    <p class="mb-0">{{ user.username }} chưa tạo key nào</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Xử lý form validation
+    document.getElementById('editUserForm').addEventListener('submit', function(e) {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        const role = document.getElementById('role').value;
+        
+        // Kiểm tra tên đăng nhập
+        if (username.length < 3) {
+            e.preventDefault();
+            alert('Tên đăng nhập phải có ít nhất 3 ký tự!');
+            return;
+        }
+        
+        // Kiểm tra mật khẩu nếu có nhập
+        if (password && password.length < 6) {
+            e.preventDefault();
+            alert('Mật khẩu phải có ít nhất 6 ký tự!');
+            return;
+        }
+        
+        // Kiểm tra vai trò
+        if (!role) {
+            e.preventDefault();
+            alert('Vui lòng chọn vai trò!');
+            return;
+        }
+        
+        // Xác nhận nếu đang sửa chính mình
+        if ('{{ user_id }}' === '{{ session.user_id }}') {
+            if (!confirm('Bạn có chắc chắn muốn thay đổi thông tin tài khoản của mình không?')) {
+                e.preventDefault();
+                return;
+            }
+        }
+    });
+    
+    // Hàm copy key
+    function copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(function() {
+            // Tạo toast notification
+            const toast = document.createElement('div');
+            toast.className = 'toast align-items-center text-white bg-success border-0 position-fixed top-0 end-0 m-3';
+            toast.setAttribute('role', 'alert');
+            toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <i class="fas fa-check me-2"></i>Đã copy key vào clipboard!
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+            
+            // Tự động xóa toast sau 3 giây
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        });
+    }
+    
+    // Hàm xóa key (user thường)
+    function deleteKey(keyId, keyText) {
+        if (confirm(`Bạn có chắc chắn muốn xóa key: ${keyText}?\n\nHành động này không thể hoàn tác!`)) {
+            window.location.href = '/delete_key/' + keyId;
+        }
+    }
+    
+    // Hàm xóa key (admin)
+    function deleteKeyAdmin(keyId, keyText) {
+        if (confirm(`Bạn có chắc chắn muốn xóa key: ${keyText}?\n\nHành động này không thể hoàn tác!`)) {
+            window.location.href = '/admin/delete_key/' + keyId;
+        }
+    }
+</script>
+{% endblock %}

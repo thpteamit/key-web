@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - THP KEY Management{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-user me-2"></i>Thông tin cá nhân
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-user me-2"></i>Tên đăng nhập
+                            </label>
+                            <p class="form-control-plaintext">{{ session.username }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-user-tag me-2"></i>Vai trò
+                            </label>
+                            <p class="form-control-plaintext">
+                                <span class="badge bg-{{ 'danger' if session.role == 'admin' else 'primary' }}">
+                                    {{ 'Admin' if session.role == 'admin' else 'User' }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-coins me-2"></i>Points hiện tại
+                            </label>
+                            <p class="form-control-plaintext">
+                                <span class="text-warning fw-bold fs-4">{{ session.points }}</span> points
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-shield-alt me-2"></i>Trạng thái
+                            </label>
+                            <p class="form-control-plaintext">
+                                <span class="badge bg-success">Đang hoạt động</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Thống kê cá nhân -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <h5><i class="fas fa-chart-bar me-2"></i>Thống kê cá nhân</h5>
+                        <hr>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="fas fa-key fa-2x text-primary mb-2"></i>
+                                <h3 class="fw-bold" id="userKeysCount">0</h3>
+                                <p class="text-muted mb-0">Key đã tạo</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                <h3 class="fw-bold" id="activeKeysCount">0</h3>
+                                <p class="text-muted mb-0">Key đang hoạt động</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Hướng dẫn sử dụng -->
+                <div class="mt-4">
+                    <h5><i class="fas fa-info-circle me-2"></i>Hướng dẫn sử dụng</h5>
+                    <hr>
+                    <div class="accordion" id="guideAccordion">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="heading1">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse1">
+                                    <i class="fas fa-plus me-2"></i>Cách tạo Key
+                                </button>
+                            </h2>
+                            <div id="collapse1" class="accordion-collapse collapse" data-bs-parent="#guideAccordion">
+                                <div class="accordion-body">
+                                    <ol>
+                                        <li>Vào trang "Tạo Key"</li>
+                                        <li>Chọn loại phần mềm cần tạo key</li>
+                                        <li>Nhập Serial Main (duy nhất)</li>
+                                        <li>Chọn thời hạn key</li>
+                                        <li>Nhấn "Tạo Key"</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="heading2">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse2">
+                                    <i class="fas fa-coins me-2"></i>Hệ thống Points
+                                </button>
+                            </h2>
+                            <div id="collapse2" class="accordion-collapse collapse" data-bs-parent="#guideAccordion">
+                                <div class="accordion-body">
+                                    <p>Points sẽ bị trừ khi tạo key (trừ admin):</p>
+                                    <ul>
+                                        <li>7  ngày: 0 points</li>
+                                        <li>1 tháng: 1 points</li>
+                                        <li>3 tháng: 3 points</li>
+                                        <li>6 tháng: 6 points</li>
+                                        <li>1 năm: 12 points</li>
+                                        <li>Vĩnh viễn: 24 points</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="heading3">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse3">
+                                    <i class="fas fa-list me-2"></i>Quản lý Key
+                                </button>
+                            </h2>
+                            <div id="collapse3" class="accordion-collapse collapse" data-bs-parent="#guideAccordion">
+                                <div class="accordion-body">
+                                    <p>Trong trang "Xem Key" bạn có thể:</p>
+                                    <ul>
+                                        <li>Xem tất cả key đã tạo</li>
+                                        <li>Copy key bằng nút Copy</li>
+                                        <li>Tìm kiếm key theo tên hoặc serial</li>
+                                        <li>Lọc key theo phần mềm và trạng thái</li>
+                                        <li>Xóa key (chỉ key do bạn tạo)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+                        <i class="fas fa-arrow-left me-2"></i>Quay lại Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Tải thống kê cá nhân
+    document.addEventListener('DOMContentLoaded', function() {
+        loadUserStats();
+    });
+    
+    function loadUserStats() {
+        // Trong thực tế, bạn có thể tạo API để lấy thống kê
+        // Ở đây tôi sẽ mô phỏng với số liệu giả
+        
+        // Tạo một request để lấy thống kê (có thể implement sau)
+        fetch('/api/user_stats')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('userKeysCount').textContent = data.total_keys || 0;
+                document.getElementById('activeKeysCount').textContent = data.active_keys || 0;
+            })
+            .catch(error => {
+                console.log('Stats API not implemented yet');
+                // Giá trị mặc định
+                document.getElementById('userKeysCount').textContent = '0';
+                document.getElementById('activeKeysCount').textContent = '0';
+            });
+    }
+</script>
+{% endblock %}

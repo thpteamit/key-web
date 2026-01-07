@@ -1,0 +1,1139 @@
+{% extends "base.html" %}
+
+{% block title %}Xem Key - THP KEY Management{% endblock %}
+
+{% block styles %}
+<style>
+    /* Optimized animations - minimal with reduced motion support */
+    @media (prefers-reduced-motion: no-preference) {
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .keys-header {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .filters-container {
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .keys-table {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .key-row {
+            animation: fadeIn 0.2s ease-out;
+        }
+    }
+
+    /* Table row hover - optimized */
+    .key-row {
+        transition: background-color var(--transition-base);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .key-row:hover {
+            background-color: rgba(102, 126, 234, 0.05);
+        }
+    }
+
+    .status-badge {
+        transition: transform var(--transition-base);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .status-badge:hover {
+            transform: scale(1.05);
+        }
+    }
+
+    .action-btn {
+        transition: transform var(--transition-base), box-shadow var(--transition-base);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+    }
+
+    .copy-btn {
+        transition: background-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .copy-btn:hover {
+            background-color: rgba(108, 117, 125, 0.1);
+            transform: scale(1.05);
+        }
+    }
+
+    .copy-success {
+        color: var(--success) !important;
+    }
+
+    .search-input:focus,
+    .filter-select:focus {
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        outline: none;
+    }
+
+    .loading-skeleton {
+        background: linear-gradient(90deg, 
+            var(--border-color) 25%, 
+            rgba(0,0,0,0.05) 50%, 
+            var(--border-color) 75%);
+        background-size: 200% 100%;
+    }
+    
+    @media (prefers-reduced-motion: no-preference) {
+        .loading-skeleton {
+            animation: shimmer 1.5s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { background-position: -200px 0; }
+            100% { background-position: calc(200px + 100%) 0; }
+        }
+    }
+
+    .modal-content {
+        transition: opacity var(--transition-base);
+    }
+
+    /* Mobile optimizations */
+    @media (max-width: 768px) {
+        .key-card {
+            transition: transform var(--transition-base), box-shadow var(--transition-base);
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .key-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            }
+        }
+    }
+
+    /* Floating action button */
+    .fab {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        box-shadow: var(--shadow-md);
+        transition: transform var(--transition-base), box-shadow var(--transition-base);
+        z-index: 1000;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .fab:hover {
+            transform: scale(1.05);
+            box-shadow: var(--shadow-lg);
+        }
+    }
+
+    @media (min-width: 769px) {
+        .fab {
+            display: none;
+        }
+    }
+
+    /* Icon transitions */
+    .rotating-icon {
+        transition: transform var(--transition-base);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .rotating-icon:hover {
+            transform: rotate(360deg);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center">
+                <h4 class="card-title mb-2 mb-md-0">
+                    <i class="fas fa-list me-2"></i>Danh sách Key
+                    {% if session.role != 'admin' %}
+                        <br class="d-block d-md-none">
+                        <small class="text-muted">(Keys của bạn)</small>
+                    {% else %}
+                        <br class="d-block d-md-none">
+                        <small class="text-muted">(Keys của bạn)</small>
+                    {% endif %}
+                </h4>
+                <div class="d-grid d-md-block">
+                    <a href="{{ url_for('generate_key') }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>
+                        <span class="d-none d-sm-inline">Tạo Key mới</span>
+                        <span class="d-inline d-sm-none">Tạo Key</span>
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Tabs phân loại -->
+                <ul class="nav nav-tabs mb-3" id="keyTypeTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-filter="all" 
+                                type="button" role="tab" aria-controls="all" aria-selected="true">
+                            <i class="fas fa-list me-1"></i>Tất cả
+                            <span class="badge bg-primary ms-1" id="count-all">{{ keys|length }}</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="cubase-tab" data-bs-toggle="tab" data-filter="Cubase" 
+                                type="button" role="tab" aria-controls="cubase" aria-selected="false">
+                            <i class="fas fa-desktop me-1"></i>Cubase
+                            <span class="badge bg-info ms-1" id="count-cubase">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="studioone-tab" data-bs-toggle="tab" data-filter="Studio One Pro" 
+                                type="button" role="tab" aria-controls="studioone" aria-selected="false">
+                            <i class="fas fa-music me-1"></i>Studio One Pro
+                            <span class="badge bg-warning ms-1" id="count-studioone">0</span>
+                        </button>
+                    </li>
+                </ul>
+                
+                <!-- Stats summary -->
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap">
+                            <div>
+                                <i class="fas fa-chart-bar me-2"></i>
+                                <span id="statsActive" class="me-3"><strong>0</strong> hoạt động</span>
+                                <span id="statsPending" class="me-3"><strong>0</strong> chưa kích hoạt</span>
+                                <span id="statsExpired"><strong>0</strong> hết hạn</span>
+                            </div>
+                            <div class="mt-2 mt-md-0">
+                                <small>Hiển thị <strong><span id="visibleKeys">0</span></strong> / <strong><span id="totalKeys">{{ keys|length }}</span></strong> keys</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Bộ lọc mobile-optimized -->
+                <div class="row mb-3">
+                    <div class="col-12 col-md-5 mb-2">
+                        <input type="text" class="form-control" id="searchInput" placeholder="Tìm kiếm key, tên KH, serial...">
+                    </div>
+                    <div class="col-6 col-md-3 mb-2">
+                        <select class="form-select" id="softwareFilter">
+                            <option value="">Tất cả phần mềm</option>
+                            <option value="Cubase PR">Cubase PR</option>
+                            <option value="Cubase MacOS">Cubase MacOS</option>
+                            <option value="Studio One Pro">Studio One Pro</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2 mb-2">
+                        <select class="form-select" id="statusFilter">
+                            <option value="">Trạng thái</option>
+                            <option value="active">Hoạt động</option>
+                            <option value="expired">Hết hạn</option>
+                            <option value="pending">Chưa KH</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-2 mb-2">
+                        <button class="btn btn-outline-secondary w-100" onclick="clearFilters()">
+                            <i class="fas fa-times me-1"></i>
+                            <span class="d-none d-sm-inline">Xóa lọc</span>
+                            <span class="d-inline d-sm-none">Xóa</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Bảng keys -->
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="keysTable">
+                        <thead>
+                            <tr>
+                                <th>Khách hàng</th>
+                                <th class="d-none d-lg-table-cell">Phần mềm</th>
+                                <th class="d-none d-md-table-cell">Serial Main</th>
+                                <th class="d-none d-xl-table-cell">CPU</th>
+                                <th class="d-none d-lg-table-cell">Thời hạn</th>
+                                <th>Pro</th>
+                                <th>Trạng thái</th>
+                                <th class="d-none d-sm-table-cell">Key</th>
+                                <th class="d-none d-lg-table-cell">Ngày tạo</th>
+                                <th class="d-none d-md-table-cell">Hết hạn</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if keys %}
+                                {% for key in keys %}
+                                <tr class="key-row">
+                                    <td>
+                                        <div class="fw-bold">{{ key.customer_name or 'N/A' }}</div>
+                                        <!-- Mobile-only info -->
+                                        <div class="d-block d-lg-none small text-muted mt-1">
+                                            {{ key.software_type or 'N/A' }}
+                                        </div>
+                                        <div class="d-block d-md-none small text-muted">
+                                            {% if key.machine_info and key.machine_info.serial_main %}
+                                                Serial: {{ key.machine_info.serial_main }}
+                                            {% elif key.hardware_info and key.hardware_info.serial_main %}
+                                                Serial: {{ key.hardware_info.serial_main }}
+                                            {% endif %}
+                                        </div>
+                                        <!-- Mobile key copy button -->
+                                        <div class="d-block d-sm-none mt-2">
+                                            {% if key.key %}
+                                            <div class="d-flex align-items-center gap-2">
+                                                <code class="text-primary small flex-grow-1">{{ key.key[:15] }}...</code>
+                                                <button class="btn btn-sm btn-outline-primary copy-btn" data-key="{{ key.key }}">
+                                                    <i class="fas fa-copy"></i>
+                                                </button>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td class="d-none d-lg-table-cell">{{ key.software_type or 'N/A' }}</td>
+                                    <td class="d-none d-md-table-cell">
+                                        {% if key.machine_info and key.machine_info.serial_main %}
+                                            <small>{{ key.machine_info.serial_main }}</small>
+                                        {% elif key.hardware_info and key.hardware_info.serial_main %}
+                                            <small>{{ key.hardware_info.serial_main }}</small>
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td class="d-none d-xl-table-cell">
+                                        {% if key.machine_info and key.machine_info.cpu_name %}
+                                            <small>{{ key.machine_info.cpu_name }}</small>
+                                        {% elif key.hardware_info and key.hardware_info.cpu_name %}
+                                            <small>{{ key.hardware_info.cpu_name }}</small>
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td class="d-none d-lg-table-cell">{{ key.duration or 'N/A' }}</td>
+                                    <td>
+                                        {% set has_pro_info = key.is_pro or (key.pro_duration and key.pro_duration != 'Không có' and key.pro_duration != '' and key.pro_duration != 'null' and key.pro_duration != null) or (key.pro_expires_at and key.pro_expires_at != '' and key.pro_expires_at != 'null' and key.pro_expires_at != null) %}
+                                        {% if has_pro_info %}
+                                            <!-- Key có Pro (hoặc từng có Pro) -->
+                                            {% if key.pro_status == 'expired' %}
+                                                <span class="badge bg-danger">
+                                                    <i class="fas fa-star me-1"></i>Pro
+                                                </span>
+                                                <div class="small">
+                                                    <span class="text-danger fw-bold">
+                                                        <i class="fas fa-exclamation-triangle me-1"></i>Hết hạn
+                                                    </span>
+                                                </div>
+                                            {% else %}
+                                                <span class="badge bg-warning">
+                                                    <i class="fas fa-star me-1"></i>Pro
+                                                </span>
+                                                {% if key.pro_expires_at %}
+                                                    <div class="small text-muted">
+                                                        <span class="text-success">
+                                                            {{ key.pro_expires_at.split(' ')[0] if ' ' in key.pro_expires_at else key.pro_expires_at }}
+                                                        </span>
+                                                    </div>
+                                                {% endif %}
+                                            {% endif %}
+                                            
+                                            <!-- Hiển thị pro_duration nếu có -->
+                                            {% if key.pro_duration and key.pro_duration != 'Không có' and key.pro_duration != '' and key.pro_duration != 'null' and key.pro_duration != null %}
+                                                <div class="small text-muted">{{ key.pro_duration }}</div>
+                                            {% endif %}
+                                        {% else %}
+                                            <!-- Key không có Pro -->
+                                            <span class="text-muted">
+                                                <i class="fas fa-minus"></i>
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if key.status == 'active' %}
+                                            <span class="badge bg-success status-badge">
+                                                <span class="d-none d-sm-inline">Đã kích hoạt</span>
+                                                <span class="d-inline d-sm-none">Hoạt động</span>
+                                            </span>
+                                        {% elif key.status == 'expired' %}
+                                            <span class="badge bg-danger">
+                                                <span class="d-none d-sm-inline">Hết hạn</span>
+                                                <span class="d-inline d-sm-none">Hết hạn</span>
+                                            </span>
+                                        {% elif key.is_activated %}
+                                            <span class="badge bg-success status-badge">
+                                                <span class="d-none d-sm-inline">Đã kích hoạt</span>
+                                                <span class="d-inline d-sm-none">Hoạt động</span>
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-warning">
+                                                <span class="d-none d-sm-inline">Chưa kích hoạt</span>
+                                                <span class="d-inline d-sm-none">Chưa KH</span>
+                                            </span>
+                                        {% endif %}
+                                        <!-- Mobile-only additional info -->
+                                        <div class="d-block d-sm-none small text-muted mt-1">
+                                            {{ key.duration or 'N/A' }}
+                                        </div>
+                                        <div class="d-block d-md-none small text-muted">
+                                            {% if key.expiry_date or key.expiration_date or key.expires_at %}
+                                                HSD: {{ key.expiry_date or key.expiration_date or key.expires_at }}
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td class="d-none d-sm-table-cell">
+                                        <code class="key-code small">{{ key.key or 'N/A' }}</code>
+                                        {% if key.key %}
+                                        <button class="btn btn-sm btn-outline-primary ms-1 copy-btn" data-key="{{ key.key }}" 
+                                                aria-label="Copy key">
+                                            <i class="fas fa-copy"></i>
+                                        </button>
+                                        {% endif %}
+                                    </td>
+                                    <td class="d-none d-lg-table-cell">
+                                        <small>{{ key.created_at or key.created_date or 'N/A' }}</small>
+                                    </td>
+                                    <td class="d-none d-md-table-cell">
+                                        <small>{{ key.expiry_date or key.expiration_date or key.expires_at or 'N/A' }}</small>
+                                    </td>
+                                    <td>
+                                        {% if session.role == 'admin' %}
+                                        <!-- Admin có thể sửa và xóa tất cả key -->
+                                        <div class="table-actions">
+                                            <a href="{{ url_for('edit_key', key_id=key.id) }}" class="btn btn-sm btn-outline-primary action-btn">
+                                                <i class="fas fa-edit"></i> <span class="d-none d-md-inline">Sửa</span>
+                                            </a>
+                                            <button class="btn btn-sm btn-outline-danger" onclick="deleteKey('{{ key.id }}', '{{ key.key }}')">
+                                                <i class="fas fa-trash"></i> <span class="d-none d-md-inline">Xóa</span>
+                                            </button>
+                                        </div>
+                                        {% elif key.created_by == session.username %}
+                                        <!-- User chỉ có thể sửa và xóa key do mình tạo -->
+                                        <div class="table-actions">
+                                            <a href="{{ url_for('edit_key', key_id=key.id) }}" class="btn btn-sm btn-outline-primary action-btn">
+                                                <i class="fas fa-edit"></i> <span class="d-none d-md-inline">Sửa</span>
+                                            </a>
+                                            <button class="btn btn-sm btn-outline-danger" onclick="deleteKey('{{ key.id }}', '{{ key.key }}')">
+                                                <i class="fas fa-trash"></i> <span class="d-none d-md-inline">Xóa</span>
+                                            </button>
+                                        </div>
+                                        {% else %}
+                                        <!-- Không có quyền sửa/xóa -->
+                                        <span class="text-muted small">
+                                            <i class="fas fa-lock"></i> 
+                                            <span class="d-none d-sm-inline">Không có quyền</span>
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="10" class="text-center text-muted">
+                                        <div class="py-4">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            <div>Chưa có key nào được tạo</div>
+                                            <div class="mt-2">
+                                                <a href="{{ url_for('generate_key') }}" class="btn btn-primary btn-sm">
+                                                    <i class="fas fa-plus me-1"></i>Tạo key đầu tiên
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap">
+                    <div class="mb-2 mb-md-0">
+                        <select class="form-select form-select-sm" id="pageSize" style="width: auto; display: inline-block;">
+                            <option value="20" selected>20 keys/page</option>
+                            <option value="50">50 keys/page</option>
+                            <option value="100">100 keys/page</option>
+                            <option value="all">Tất cả</option>
+                        </select>
+                    </div>
+                    <nav aria-label="Key pagination">
+                        <ul class="pagination pagination-sm mb-0" id="pagination">
+                            <!-- Pagination will be generated by JS -->
+                        </ul>
+                    </nav>
+                </div>
+                
+                <!-- Thông tin tổng quan mobile-optimized -->
+                <div class="row mt-3">
+                    <div class="col-6 col-md-6">
+                        <p class="text-muted small mb-0">
+                            <i class="fas fa-info-circle me-1"></i>
+                            <span class="d-none d-sm-inline">Tổng cộng:</span>
+                            <span class="d-inline d-sm-none">Tổng:</span>
+                            <span id="totalKeys" class="fw-bold">{{ keys|length }}</span> key
+                        </p>
+                    </div>
+                    <div class="col-6 col-md-6 text-end">
+                        <p class="text-muted small mb-0">
+                            <i class="fas fa-filter me-1"></i>
+                            <span class="d-none d-sm-inline">Đang hiển thị:</span>
+                            <span class="d-inline d-sm-none">Hiển thị:</span>
+                            <span id="visibleKeys" class="fw-bold">{{ keys|length }}</span> key
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận xóa - Mobile optimized -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2 text-warning"></i>
+                    <span class="d-none d-sm-inline">Xác nhận xóa key</span>
+                    <span class="d-inline d-sm-none">Xóa key?</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Bạn có chắc chắn muốn xóa key này không?</p>
+                <div class="alert alert-warning">
+                    <strong>Key:</strong> <code id="keyToDelete" class="small"></code>
+                </div>
+                <p class="text-muted small mb-0">
+                    <i class="fas fa-info-circle me-1"></i>Hành động này không thể hoàn tác!
+                </p>
+            </div>
+            <div class="modal-footer d-grid gap-2 d-md-flex justify-content-md-end">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>Hủy
+                </button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                    <i class="fas fa-trash me-1"></i>Xóa key
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let deleteKeyId = null;
+    
+    // Hàm copy key với animation
+    function copyToClipboard(text, buttonElement = null) {
+        // Function to show success animation
+        function showSuccess() {
+            if (buttonElement) {
+                const icon = buttonElement.querySelector('i');
+                if (icon) {
+                    const originalIcon = icon.className;
+                    
+                    // Change icon temporarily
+                    icon.className = 'fas fa-check';
+                    buttonElement.classList.add('copy-success');
+                    
+                    // Reset button after 1 second
+                    setTimeout(() => {
+                        icon.className = originalIcon;
+                        buttonElement.classList.remove('copy-success');
+                    }, 1000);
+                }
+            }
+            
+            // Tạo toast notification với animation
+            const toast = document.createElement('div');
+            toast.className = 'toast align-items-center text-white bg-success border-0 position-fixed top-0 end-0 m-3';
+            toast.setAttribute('role', 'alert');
+            toast.style.transform = 'translateX(100%)';
+            toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <i class="fas fa-check me-2 bouncing-icon"></i>Đã copy key vào clipboard!
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            
+            // Animate toast in
+            setTimeout(() => {
+                toast.style.transition = 'transform 0.5s ease-out';
+                toast.style.transform = 'translateX(0)';
+            }, 10);
+            
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+            
+            // Tự động xóa toast sau 3 giây
+            setTimeout(() => {
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
+        // Try modern clipboard API first
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function() {
+                showSuccess();
+            }).catch(function(err) {
+                console.error('Clipboard API failed:', err);
+                fallbackCopy();
+            });
+        } else {
+            // Use fallback method
+            fallbackCopy();
+        }
+        
+        function fallbackCopy() {
+            try {
+                // Fallback method for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-999999px';
+                textArea.style.top = '-999999px';
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                
+                const successful = document.execCommand('copy');
+                document.body.removeChild(textArea);
+                
+                if (successful) {
+                    showSuccess();
+                } else {
+                    throw new Error('execCommand failed');
+                }
+            } catch (err) {
+                console.error('Fallback copy failed:', err);
+                
+                // Final fallback - show modal with text to copy manually
+                const modal = document.createElement('div');
+                modal.className = 'modal fade';
+                modal.innerHTML = `
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Sao chép Key</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p>Vui lòng sao chép key thủ công:</p>
+                                <div class="form-group">
+                                    <textarea class="form-control" readonly rows="2" style="font-family: monospace;">${text}</textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                const bsModal = new bootstrap.Modal(modal);
+                bsModal.show();
+                
+                // Select text in textarea
+                const textarea = modal.querySelector('textarea');
+                textarea.focus();
+                textarea.select();
+                
+                // Remove modal when hidden
+                modal.addEventListener('hidden.bs.modal', function() {
+                    document.body.removeChild(modal);
+                });
+            }
+        }
+    }
+    
+    // Hàm xóa key với animation
+    function deleteKey(keyId, keyText) {
+        deleteKeyId = keyId;
+        document.getElementById('keyToDelete').textContent = keyText;
+        
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+        
+        // Add shake animation to modal
+        const modalContent = document.querySelector('#deleteModal .modal-content');
+        modalContent.style.animation = 'scaleIn 0.3s ease-out';
+    }
+    
+    // Xác nhận xóa với animation
+    document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
+        if (deleteKeyId) {
+            // Add loading animation to button
+            const button = this;
+            const originalText = button.innerHTML;
+            button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xóa...';
+            button.disabled = true;
+            
+            // Find and animate the row being deleted
+            const rowToDelete = document.querySelector(`tr[data-key-id="${deleteKeyId}"]`);
+            if (rowToDelete) {
+                rowToDelete.style.transition = 'all 0.5s ease-out';
+                rowToDelete.style.opacity = '0';
+                rowToDelete.style.transform = 'translateX(-100%)';
+            }
+            
+            setTimeout(() => {
+                window.location.href = '/delete_key/' + deleteKeyId;
+            }, 500);
+        }
+    });
+    
+    // Pagination and filtering logic
+    let currentPage = 1;
+    let pageSize = 20;
+    let currentTabFilter = 'all';
+    let allRows = [];
+    
+    // Initialize on page load
+    function initializeTable() {
+        allRows = Array.from(document.querySelectorAll('#keysTable tbody tr:not([data-empty])'));
+        updateTabCounts();
+        updateStats();
+        filterAndPaginate();
+    }
+    
+    // Update tab counts
+    function updateTabCounts() {
+        const cubaseCount = allRows.filter(row => {
+            const software = row.cells[1]?.textContent || '';
+            return software.includes('Cubase');
+        }).length;
+        
+        const studioOneCount = allRows.filter(row => {
+            const software = row.cells[1]?.textContent || '';
+            return software.includes('Studio One');
+        }).length;
+        
+        document.getElementById('count-all').textContent = allRows.length;
+        document.getElementById('count-cubase').textContent = cubaseCount;
+        document.getElementById('count-studioone').textContent = studioOneCount;
+    }
+    
+    // Update stats
+    function updateStats() {
+        let active = 0, pending = 0, expired = 0;
+        
+        allRows.forEach(row => {
+            const statusText = row.cells[6]?.textContent.toLowerCase() || '';
+            if (statusText.includes('đã kích hoạt') || statusText.includes('hoạt động')) {
+                active++;
+            } else if (statusText.includes('hết hạn')) {
+                expired++;
+            } else if (statusText.includes('chưa')) {
+                pending++;
+            }
+        });
+        
+        document.getElementById('statsActive').innerHTML = `<strong>${active}</strong> hoạt động`;
+        document.getElementById('statsPending').innerHTML = `<strong>${pending}</strong> chưa kích hoạt`;
+        document.getElementById('statsExpired').innerHTML = `<strong>${expired}</strong> hết hạn`;
+    }
+    
+    // Filter and paginate
+    function filterAndPaginate() {
+        const searchValue = document.getElementById('searchInput').value.toLowerCase();
+        const softwareValue = document.getElementById('softwareFilter').value.toLowerCase();
+        const statusValue = document.getElementById('statusFilter').value.toLowerCase();
+        
+        // Filter rows
+        let filteredRows = allRows.filter(row => {
+            const text = row.textContent.toLowerCase();
+            const software = row.cells[1]?.textContent || '';
+            
+            // Tab filter
+            let matchesTab = true;
+            if (currentTabFilter === 'Cubase') {
+                matchesTab = software.includes('Cubase');
+            } else if (currentTabFilter === 'Studio One Pro') {
+                matchesTab = software.includes('Studio One');
+            }
+            
+            // Search filter
+            const matchesSearch = text.includes(searchValue);
+            
+            // Software filter
+            const matchesSoftware = !softwareValue || text.includes(softwareValue);
+            
+            // Status filter
+            const matchesStatus = !statusValue || 
+                (statusValue === 'active' && (text.includes('đã kích hoạt') || text.includes('hoạt động'))) ||
+                (statusValue === 'expired' && text.includes('hết hạn')) ||
+                (statusValue === 'pending' && text.includes('chưa'));
+            
+            return matchesTab && matchesSearch && matchesSoftware && matchesStatus;
+        });
+        
+        // Update visible count
+        document.getElementById('visibleKeys').textContent = filteredRows.length;
+        document.getElementById('totalKeys').textContent = allRows.length;
+        
+        // Hide all rows first
+        allRows.forEach(row => row.style.display = 'none');
+        
+        // Pagination
+        const totalPages = pageSize === 'all' ? 1 : Math.ceil(filteredRows.length / parseInt(pageSize));
+        currentPage = Math.min(currentPage, Math.max(1, totalPages));
+        
+        const startIndex = pageSize === 'all' ? 0 : (currentPage - 1) * parseInt(pageSize);
+        const endIndex = pageSize === 'all' ? filteredRows.length : startIndex + parseInt(pageSize);
+        
+        // Show current page rows
+        filteredRows.slice(startIndex, endIndex).forEach(row => {
+            row.style.display = '';
+        });
+        
+        // Update pagination UI
+        renderPagination(totalPages, filteredRows.length);
+    }
+    
+    // Render pagination
+    function renderPagination(totalPages, totalItems) {
+        const pagination = document.getElementById('pagination');
+        if (!pagination) return;
+        
+        pagination.innerHTML = '';
+        
+        if (totalPages <= 1 || pageSize === 'all') {
+            return;
+        }
+        
+        // Previous button
+        const prevLi = document.createElement('li');
+        prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
+        prevLi.innerHTML = `<a class="page-link" href="#" aria-label="Previous"><i class="fas fa-chevron-left"></i></a>`;
+        prevLi.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (currentPage > 1) {
+                currentPage--;
+                filterAndPaginate();
+            }
+        });
+        pagination.appendChild(prevLi);
+        
+        // Page numbers (simplified for mobile)
+        const maxVisible = window.innerWidth < 768 ? 3 : 5;
+        let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+        let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+        
+        if (endPage - startPage < maxVisible - 1) {
+            startPage = Math.max(1, endPage - maxVisible + 1);
+        }
+        
+        if (startPage > 1) {
+            const li = document.createElement('li');
+            li.className = 'page-item';
+            li.innerHTML = `<a class="page-link" href="#">1</a>`;
+            li.addEventListener('click', (e) => {
+                e.preventDefault();
+                currentPage = 1;
+                filterAndPaginate();
+            });
+            pagination.appendChild(li);
+            
+            if (startPage > 2) {
+                const dots = document.createElement('li');
+                dots.className = 'page-item disabled';
+                dots.innerHTML = `<span class="page-link">...</span>`;
+                pagination.appendChild(dots);
+            }
+        }
+        
+        for (let i = startPage; i <= endPage; i++) {
+            const li = document.createElement('li');
+            li.className = `page-item ${i === currentPage ? 'active' : ''}`;
+            li.innerHTML = `<a class="page-link" href="#">${i}</a>`;
+            li.addEventListener('click', (e) => {
+                e.preventDefault();
+                currentPage = i;
+                filterAndPaginate();
+            });
+            pagination.appendChild(li);
+        }
+        
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) {
+                const dots = document.createElement('li');
+                dots.className = 'page-item disabled';
+                dots.innerHTML = `<span class="page-link">...</span>`;
+                pagination.appendChild(dots);
+            }
+            
+            const li = document.createElement('li');
+            li.className = 'page-item';
+            li.innerHTML = `<a class="page-link" href="#">${totalPages}</a>`;
+            li.addEventListener('click', (e) => {
+                e.preventDefault();
+                currentPage = totalPages;
+                filterAndPaginate();
+            });
+            pagination.appendChild(li);
+        }
+        
+        // Next button
+        const nextLi = document.createElement('li');
+        nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
+        nextLi.innerHTML = `<a class="page-link" href="#" aria-label="Next"><i class="fas fa-chevron-right"></i></a>`;
+        nextLi.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (currentPage < totalPages) {
+                currentPage++;
+                filterAndPaginate();
+            }
+        });
+        pagination.appendChild(nextLi);
+    }
+    
+    // Clear filters
+    function clearFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('softwareFilter').value = '';
+        document.getElementById('statusFilter').value = '';
+        currentPage = 1;
+        filterAndPaginate();
+    }
+    
+    // Initialize everything when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize table with tabs and pagination
+        initializeTable();
+        
+        // Tab click handlers
+        document.querySelectorAll('#keyTypeTabs button').forEach(tab => {
+            tab.addEventListener('click', function() {
+                currentTabFilter = this.getAttribute('data-filter');
+                currentPage = 1;
+                filterAndPaginate();
+            });
+        });
+        
+        // Filter change handlers
+        document.getElementById('searchInput').addEventListener('input', () => {
+            currentPage = 1;
+            filterAndPaginate();
+        });
+        
+        document.getElementById('softwareFilter').addEventListener('change', () => {
+            currentPage = 1;
+            filterAndPaginate();
+        });
+        
+        document.getElementById('statusFilter').addEventListener('change', () => {
+            currentPage = 1;
+            filterAndPaginate();
+        });
+        
+        // Page size change handler
+        document.getElementById('pageSize').addEventListener('change', function() {
+            pageSize = this.value === 'all' ? 'all' : parseInt(this.value);
+            currentPage = 1;
+            filterAndPaginate();
+        });
+        
+        // Add animation classes to elements
+        // Add animation classes to elements
+        const header = document.querySelector('.card-header');
+        if (header) {
+            header.classList.add('keys-header');
+        }
+        
+        const filtersContainer = document.querySelector('.row.mb-3');
+        if (filtersContainer) {
+            filtersContainer.classList.add('filters-container');
+            
+            // Add animation to filter items
+            const filterItems = filtersContainer.querySelectorAll('.col-12, .col-6, .col-md-2, .col-md-3, .col-md-4');
+            filterItems.forEach((item, index) => {
+                item.classList.add('filter-item');
+                item.style.animationDelay = `${index * 0.1}s`;
+            });
+        }
+        
+        const tableContainer = document.querySelector('.table-responsive');
+        if (tableContainer) {
+            tableContainer.classList.add('keys-table');
+        }
+        
+        // Add stagger animation to table rows
+        const tableRows = document.querySelectorAll('#keysTable tbody tr');
+        tableRows.forEach((row, index) => {
+            row.classList.add('key-row', 'stagger-item');
+            row.style.animationDelay = `${index * 0.1}s`;
+            row.setAttribute('data-key-id', row.cells[6]?.textContent || index);
+        });
+        
+        // Add animation to action buttons
+        const actionButtons = document.querySelectorAll('.btn-sm');
+        actionButtons.forEach(btn => {
+            btn.classList.add('action-btn');
+        });
+        
+        // Add animation to status badges
+        const statusBadges = document.querySelectorAll('.badge');
+        statusBadges.forEach(badge => {
+            badge.classList.add('status-badge');
+        });
+        
+        // Add animation to copy buttons
+        const copyButtons = document.querySelectorAll('.copy-btn');
+        copyButtons.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const keyValue = this.getAttribute('data-key');
+                if (keyValue) {
+                    copyToClipboard(keyValue, this);
+                }
+            });
+        });
+        
+        // Add rotating animation to refresh icons
+        const refreshIcons = document.querySelectorAll('.fa-sync, .fa-refresh');
+        refreshIcons.forEach(icon => {
+            icon.classList.add('rotating-icon');
+        });
+        
+        // Add focus animations to inputs
+        const inputs = document.querySelectorAll('input, select');
+        inputs.forEach(input => {
+            input.addEventListener('focus', function() {
+                this.style.transition = 'all 0.3s ease';
+                this.style.transform = 'scale(1.02)';
+            });
+            
+            input.addEventListener('blur', function() {
+                this.style.transform = 'scale(1)';
+            });
+        });
+        
+        // Add intersection observer for mobile cards
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.animationPlayState = 'running';
+                }
+            });
+        }, observerOptions);
+        
+        // Observe mobile key cards
+        const mobileCards = document.querySelectorAll('.d-block.d-md-none .card');
+        mobileCards.forEach(card => {
+            card.classList.add('key-card');
+            observer.observe(card);
+        });
+        
+        // Add ripple effect to buttons
+        const buttons = document.querySelectorAll('.btn');
+        buttons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                const ripple = document.createElement('span');
+                const rect = this.getBoundingClientRect();
+                const size = Math.max(rect.width, rect.height);
+                const x = e.clientX - rect.left - size / 2;
+                const y = e.clientY - rect.top - size / 2;
+                
+                ripple.style.width = ripple.style.height = size + 'px';
+                ripple.style.left = x + 'px';
+                ripple.style.top = y + 'px';
+                ripple.classList.add('ripple');
+                
+                this.appendChild(ripple);
+                
+                setTimeout(() => {
+                    ripple.remove();
+                }, 600);
+            });
+        });
+    });
+    
+    // Gắn sự kiện cho các bộ lọc với debouncing
+    let filterTimeout;
+    
+    function debounceFilter() {
+        clearTimeout(filterTimeout);
+        filterTimeout = setTimeout(filterTable, 300);
+    }
+    
+    document.getElementById('searchInput').addEventListener('input', debounceFilter);
+    document.getElementById('softwareFilter').addEventListener('change', filterTable);
+    document.getElementById('statusFilter').addEventListener('change', filterTable);
+    
+    // Add loading animation before page refresh
+    setInterval(function() {
+        // Add loading overlay before refresh
+        const loadingOverlay = document.createElement('div');
+        loadingOverlay.className = 'position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center';
+        loadingOverlay.style.backgroundColor = 'rgba(0, 0, 0, 0.5)';
+        loadingOverlay.style.zIndex = '9999';
+        loadingOverlay.innerHTML = `
+            <div class="text-center text-white">
+                <div class="spinner-border mb-3" role="status"></div>
+                <p>Đang cập nhật dữ liệu...</p>
+            </div>
+        `;
+        
+        document.body.appendChild(loadingOverlay);
+        
+        setTimeout(() => {
+            location.reload();
+        }, 1000);
+    }, 300000); // 5 phút
+    
+    // Add CSS for ripple effect if not already added
+    if (!document.querySelector('#ripple-styles')) {
+        const style = document.createElement('style');
+        style.id = 'ripple-styles';
+        style.textContent = `
+            .ripple {
+                position: absolute;
+                border-radius: 50%;
+                background: rgba(255, 255, 255, 0.6);
+                transform: scale(0);
+                animation: ripple-animation 0.6s linear;
+                pointer-events: none;
+            }
+
+            @keyframes ripple-animation {
+                to {
+                    transform: scale(2);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+</script>
+{% endblock %}

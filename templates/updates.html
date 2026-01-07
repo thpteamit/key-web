@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý Updates - THP KEY Management{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-10">
+    <div class="card">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <h4 class="card-title mb-0">
+          <i class="fas fa-upload me-2"></i>Đăng bản cập nhật (Update)
+        </h4>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-secondary">
+          <i class="fas fa-arrow-left me-1"></i>Quay lại
+        </a>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('updates') }}" id="updateForm" enctype="multipart/form-data">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="software_type" class="form-label">
+                <i class="fas fa-desktop me-2"></i>Phần mềm
+              </label>
+              <select class="form-select" id="software_type" name="software_type" required>
+                <option value="">Chọn phần mềm</option>
+                <option value="Cubase PR">Cubase PR</option>
+                <option value="Cubase MacOS">Cubase MacOS</option>
+                <option value="Studio One Pro">Studio One Pro (Tool-StudioOne)</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="version" class="form-label">
+                <i class="fas fa-code-branch me-2"></i>Phiên bản (Version)
+              </label>
+              <input type="text" class="form-control" id="version" name="version" placeholder="Ví dụ: 1.2.3" required>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-8 mb-3">
+              <label for="update_file" class="form-label">
+                <i class="fas fa-file-archive me-2"></i>Tệp cập nhật (.7z hoặc .exe)
+              </label>
+              <input type="file" class="form-control" id="update_file" name="update_file" accept=".7z,.exe" required>
+              <div class="form-text">Chỉ chấp nhận tệp .7z hoặc .exe. Ngày phát hành sẽ lấy theo thời điểm đăng.</div>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label">
+                <i class="fas fa-calendar-day me-2"></i>Ngày phát hành
+              </label>
+              <input type="text" class="form-control" value="Tự động lấy theo thời điểm đăng (UTC+7)" disabled>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="changelog" class="form-label">
+              <i class="fas fa-list-ul me-2"></i>Changelog / Ghi chú
+            </label>
+            <textarea class="form-control" id="changelog" name="changelog" rows="4" placeholder="Mô tả thay đổi, sửa lỗi, tính năng mới..." required></textarea>
+          </div>
+
+          <!-- Progress Bar -->
+          <div id="uploadProgress" class="mb-3" style="display: none; background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #dee2e6;">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-semibold text-primary">
+                <i class="fas fa-upload me-1"></i>Tiến trình upload
+              </span>
+              <span id="uploadPercent" class="badge bg-primary fs-6">0%</span>
+            </div>
+            <div class="progress" style="height: 30px; border-radius: 6px; overflow: hidden;">
+              <div id="uploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" 
+                   role="progressbar" style="width: 0%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white;" 
+                   aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                <span id="uploadStatusText" style="padding: 0 10px;">Đang tải lên...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <button type="reset" class="btn btn-outline-secondary" id="resetBtn">
+              <i class="fas fa-undo me-1"></i>Reset
+            </button>
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+              <i class="fas fa-paper-plane me-1"></i>Đăng cập nhật
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card mt-4">
+      <div class="card-header">
+        <h4 class="card-title mb-0">
+          <i class="fas fa-list me-2"></i>Quản lý Updates
+        </h4>
+      </div>
+      <div class="card-body">
+        <ul class="nav nav-pills mb-3">
+          {% set sel = (selected_software or 'All') %}
+          <li class="nav-item">
+            <a class="nav-link {% if sel=='All' or sel=='' %}active{% endif %}" href="{{ url_for('updates') }}">
+              Tất cả <span class="badge bg-secondary ms-1">{{ counts['All'] }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if sel=='Cubase PR' %}active{% endif %}" href="{{ url_for('updates', software='Cubase PR') }}">
+              Cubase PR <span class="badge bg-secondary ms-1">{{ counts['Cubase PR'] }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if sel=='Cubase MacOS' %}active{% endif %}" href="{{ url_for('updates', software='Cubase MacOS') }}">
+              Cubase MacOS <span class="badge bg-secondary ms-1">{{ counts['Cubase MacOS'] }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if sel=='Studio One Pro' %}active{% endif %}" href="{{ url_for('updates', software='Studio One Pro') }}">
+              Studio One Pro <span class="badge bg-secondary ms-1">{{ counts['Studio One Pro'] }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card mt-4">
+      <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-list me-2"></i>Danh sách cập nhật</h5>
+      </div>
+      <div class="card-body">
+        {% if updates and updates|length > 0 %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Phần mềm</th>
+                <th>Version</th>
+                <th>Ngày phát hành</th>
+                <th>Tệp</th>
+                <th>Kích thước</th>
+                <th>Download</th>
+                <th>Changelog</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for u in updates %}
+              <tr>
+                <td>{{ u.software_type }}</td>
+                <td><span class="badge bg-primary">{{ u.version }}</span></td>
+                <td>{{ u.release_date }}</td>
+                <td><code>{{ u.file_name }}</code></td>
+                <td>{{ human_size(u.file_size) }}</td>
+                <td>
+                  <a href="{{ u.download_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-download me-1"></i>Tải
+                  </a>
+                </td>
+                <td>
+                  {% if u.changelog %}
+                    <span class="text-wrap">{{ u.changelog }}</span>
+                  {% else %}
+                    <span class="text-muted">—</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <form method="POST" action="{{ url_for('delete_update', update_id=u.id) }}" onsubmit="return confirm('Xóa bản cập nhật này?\nFile sẽ bị xóa khỏi server.');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>Chưa có bản cập nhật nào.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+  
+  const form = document.getElementById('updateForm');
+  if (!form) return;
+  
+  const progressDiv = document.getElementById('uploadProgress');
+  const progressBar = document.getElementById('uploadProgressBar');
+  const uploadPercent = document.getElementById('uploadPercent');
+  const uploadStatusText = document.getElementById('uploadStatusText');
+  const submitBtn = document.getElementById('submitBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  
+  let isUploading = false;
+  
+  form.addEventListener('submit', function(e) {
+    // Prevent double submission
+    if (isUploading) {
+      e.preventDefault();
+      return false;
+    }
+    
+    const fileInput = document.getElementById('update_file');
+    if (!fileInput || !fileInput.files || !fileInput.files[0]) {
+      // Let default form submission handle validation
+      return true;
+    }
+    
+    e.preventDefault();
+    e.stopPropagation();
+    
+    isUploading = true;
+    
+    // Show progress bar immediately
+    if (progressDiv) {
+      progressDiv.style.display = 'block';
+      progressDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    
+    if (submitBtn) submitBtn.disabled = true;
+    if (resetBtn) resetBtn.disabled = true;
+    
+    if (progressBar) {
+      progressBar.style.width = '0%';
+      progressBar.setAttribute('aria-valuenow', 0);
+      progressBar.classList.remove('bg-success', 'bg-danger');
+      progressBar.classList.add('progress-bar-animated');
+    }
+    
+    if (uploadPercent) uploadPercent.textContent = '0%';
+    if (uploadStatusText) uploadStatusText.textContent = 'Đang tải lên...';
+    
+    // Create FormData
+    const formData = new FormData(form);
+    
+    // Create XMLHttpRequest for progress tracking
+    const xhr = new XMLHttpRequest();
+    
+    // Track upload progress
+    xhr.upload.addEventListener('progress', function(e) {
+      if (e.lengthComputable && e.total > 0) {
+        const percentComplete = Math.min(Math.round((e.loaded / e.total) * 100), 100);
+        
+        if (progressBar) {
+          progressBar.style.width = percentComplete + '%';
+          progressBar.setAttribute('aria-valuenow', percentComplete);
+        }
+        
+        if (uploadPercent) {
+          uploadPercent.textContent = percentComplete + '%';
+        }
+        
+        if (uploadStatusText) {
+          if (percentComplete < 100) {
+            uploadStatusText.textContent = `Đang tải lên... ${percentComplete}%`;
+          } else {
+            uploadStatusText.textContent = 'Đang xử lý và upload lên Google Drive...';
+          }
+        }
+      }
+    });
+    
+    // Handle completion
+    xhr.addEventListener('load', function() {
+      isUploading = false;
+      
+      if (xhr.status === 200 || xhr.status === 302) {
+        if (progressBar) {
+          progressBar.style.width = '100%';
+          progressBar.setAttribute('aria-valuenow', 100);
+          progressBar.classList.remove('progress-bar-animated');
+          progressBar.classList.add('bg-success');
+        }
+        
+        if (uploadPercent) uploadPercent.textContent = '100%';
+        if (uploadStatusText) uploadStatusText.textContent = 'Hoàn thành! Đang chuyển trang...';
+        
+        // Redirect after a short delay
+        setTimeout(function() {
+          if (xhr.responseURL) {
+            window.location.href = xhr.responseURL;
+          } else {
+            window.location.reload();
+          }
+        }, 800);
+      } else {
+        if (progressBar) {
+          progressBar.classList.remove('progress-bar-animated');
+          progressBar.classList.add('bg-danger');
+        }
+        if (uploadStatusText) uploadStatusText.textContent = 'Lỗi khi upload! Vui lòng thử lại.';
+        if (submitBtn) submitBtn.disabled = false;
+        if (resetBtn) resetBtn.disabled = false;
+        isUploading = false;
+      }
+    });
+    
+    // Handle errors
+    xhr.addEventListener('error', function() {
+      isUploading = false;
+      if (progressBar) {
+        progressBar.classList.remove('progress-bar-animated');
+        progressBar.classList.add('bg-danger');
+      }
+      if (uploadStatusText) uploadStatusText.textContent = 'Lỗi kết nối! Vui lòng thử lại.';
+      if (submitBtn) submitBtn.disabled = false;
+      if (resetBtn) resetBtn.disabled = false;
+    });
+    
+    xhr.addEventListener('abort', function() {
+      isUploading = false;
+      if (submitBtn) submitBtn.disabled = false;
+      if (resetBtn) resetBtn.disabled = false;
+    });
+    
+    // Send request
+    try {
+      xhr.open('POST', form.action, true);
+      xhr.send(formData);
+    } catch (err) {
+      console.error('Upload error:', err);
+      isUploading = false;
+      if (submitBtn) submitBtn.disabled = false;
+      if (resetBtn) resetBtn.disabled = false;
+      if (uploadStatusText) uploadStatusText.textContent = 'Lỗi: ' + err.message;
+    }
+    
+    return false;
+  });
+})();
+</script>
+{% endblock %}
+
